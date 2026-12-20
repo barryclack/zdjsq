@@ -36,10 +36,12 @@ tr.on .dc{background:#5ce2d8}
 td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;color:#000;outline:0}
 html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
 body.io img{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
+#backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#backBtn:active{opacity:.75}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
   <div class="top"><h1>账单计算器</h1><button id="modeBtn">模式2</button></div>
   <div class="act">
     <div class="btns"><button class="btn p" id="gen">生成图片</button><button class="btn" id="clr">清空</button></div>
@@ -178,9 +180,24 @@ $('gen').onclick=()=>{
   const d=getData(),url=drawBill(d).toDataURL('image/png');
   document.documentElement.classList.add('io');
   document.body.className='io';
-  document.body.innerHTML='';
-  const img=new Image();img.alt='账单图片';img.src=url;document.body.appendChild(img);
-  document.title='账单图片';window.scrollTo(0,0);
+  $('app').style.display='none';
+
+  const page=document.createElement('div');
+  page.id='imgPage';
+  page.innerHTML=`<button id="backBtn">← 返回</button><img alt="账单图片" src="${url}">`;
+  document.body.appendChild(page);
+
+  $('backBtn').onclick=()=>{
+    document.documentElement.classList.remove('io');
+    document.body.className='';
+    page.remove();
+    $('app').style.display='';
+    document.title='账单计算器';
+    window.scrollTo(0,0);
+  };
+
+  document.title='账单图片';
+  window.scrollTo(0,0);
   previewWX(url);
 };
 
