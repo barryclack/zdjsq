@@ -31,7 +31,6 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padd
  <div class="tablewrap">
   <table><thead><tr><th>序</th><th>名称</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody id="rows"></tbody></table>
  </div>
- <button class="addrow" id="add">＋ 添加商品</button>
  <p class="muted" style="text-align:center">填写商品信息后，点击「生成图片」制作带二维码的账单</p>
 </main>
 <section class="detail" id="detailPage">
@@ -47,12 +46,16 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padd
 <script>
 const $=s=>document.querySelector(s), rows=$('#rows');
 const today=new Date();$('#billDate').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
-function addRow(item={name:'',qty:'',price:''}){let tr=document.createElement('tr');tr.innerHTML=`<td class="idx"></td><td><input aria-label="商品名称" placeholder="商品名称" value=""></td><td><input class="num" aria-label="数量" inputmode="decimal" placeholder="0" value=""></td><td><input class="num" aria-label="单价" inputmode="decimal" placeholder="0.00" value=""></td><td class="amount">0.00</td>`;let ins=tr.querySelectorAll('input');ins[0].value=item.name;ins[1].value=item.qty;ins[2].value=item.price;ins.forEach(i=>i.addEventListener('input',update));rows.appendChild(tr);update()}
+function addRow(item={name:'',qty:'',price:''}){let tr=document.createElement('tr');tr.innerHTML=`<td class="idx"></td><td><input aria-label="商品名称" placeholder="商品名称" value=""></td><td><input class="num" aria-label="数量" inputmode="decimal" placeholder="0" value=""></td><td><input class="num" aria-label="单价" inputmode="decimal" placeholder="0.00" value=""></td><td class="amount">0.00</td>`;let ins=tr.querySelectorAll('input');ins[0].value=item.name;ins[1].value=item.qty;ins[2].value=item.price;ins[0].addEventListener('input',()=>{update();if(tr===rows.lastElementChild&&ins[0].value.trim())addRow()});
+ins[1].addEventListener('input',()=>{ins[1].value=cleanNumber(ins[1].value);update()});
+ins[2].addEventListener('input',()=>{ins[2].value=cleanNumber(ins[2].value);update()});
+rows.appendChild(tr);update()}
+function cleanNumber(value){let v=String(value).replace(/[^0-9.]/g,'');let dot=v.indexOf('.');if(dot!==-1)v=v.slice(0,dot+1)+v.slice(dot+1).replace(/\\./g,'');return v}
 function data(){return [...rows.querySelectorAll('tr')].map(tr=>{let i=tr.querySelectorAll('input');let qty=Number(i[1].value)||0,price=Number(i[2].value)||0;return {name:i[0].value.trim(),qty,price,amount:qty*price}}).filter(x=>x.name||x.qty||x.price)}
 function totals(){let d=data();return {items:d,total:d.reduce((s,x)=>s+x.amount,0),qty:d.reduce((s,x)=>s+x.qty,0),date:$('#billDate').value}}
 function update(){[...rows.children].forEach((tr,n)=>{tr.querySelector('.idx').textContent=n+1;let i=tr.querySelectorAll('input'),v=(Number(i[1].value)||0)*(Number(i[2].value)||0);tr.querySelector('.amount').textContent=v.toFixed(2)});let t=totals();$('#grandTotal').textContent='¥ '+t.total.toFixed(2);$('#totalQty').textContent=t.qty}
 function loadBill(t){rows.innerHTML='';(t.items.length?t.items:[{}]).forEach(x=>addRow({name:x.name||'',qty:x.qty??'',price:x.price??''}));$('#billDate').value=t.date||$('#billDate').value;update()}
-$('#add').onclick=()=>addRow();$('#clear').onclick=()=>{if(confirm('确定清空当前账单吗？'))loadBill({items:[],date:$('#billDate').value})};
+$('#clear').onclick=()=>{if(confirm('确定清空当前账单吗？'))loadBill({items:[],date:$('#billDate').value})};
 $('#newBill').onclick=()=>{loadBill({items:[{}],date:$('#billDate').value});history.replaceState(null,'',location.pathname)};
 $('#save').onclick=()=>{localStorage.setItem('bill-calculator-draft',JSON.stringify(totals()));alert('账单已保存在当前浏览器中。')};
 window.addEventListener('load',()=>{let saved=localStorage.getItem('bill-calculator-draft');if(saved&&!location.hash){try{loadBill(JSON.parse(saved))}catch(e){}}});
