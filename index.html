@@ -318,6 +318,18 @@
     return `${year}-${month}-${day}`;
   }
 
+  // 获取当前完整时间 YYYY-MM-DD HH:mm:ss
+  function getNowDateTimeString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  }
+
   function updateTodayDate() {
     billDateEl.textContent = getTodayDateString();
   }
@@ -502,6 +514,9 @@
   // 生成图片并跳转到纯图片页面
   document.getElementById('btnGenerate').addEventListener('click', () => {
     const data = getBillData();
+    // 记录生成图片时的当前时间
+    data.openTime = getNowDateTimeString();
+
     const canvas = drawBillCanvas(data);
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -540,7 +555,7 @@
     ctx.fillText(str + '…', x, y);
   }
 
-  // 白色账单文档排版绘制（总金额独占加大加粗，日期与总数量并列）
+  // 白色账单文档排版绘制（总金额独占加大加粗，日期与总数量并列，底部开单时间）
   function drawBillCanvas(data) {
     const dpr = 2;
     const W = 480;
@@ -564,7 +579,10 @@
     const headerH = 34;
     const rowH = 34;
     const tableH = headerH + rowCount * rowH;
-    const H = tableY + tableH + 28;
+
+    // 表格下方留出开单时间的位置
+    const openTimeY = tableY + tableH + 26;
+    const H = openTimeY + 20;
 
     const canvas = document.createElement('canvas');
     canvas.width = W * dpr;
@@ -674,6 +692,12 @@
       const amtStr = row.amount !== '' ? formatMoney(row.amount) : '';
       drawFittedText(ctx, amtStr, tableX + colW[0] + colW[1] + colW[2] + colW[3] + 8, y + 22, colW[4] - 16);
     }
+
+    // 最下方：开单时间
+    ctx.fillStyle = '#000000';
+    ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`开单时间：${data.openTime || getNowDateTimeString()}`, padX, openTimeY);
 
     return canvas;
   }
