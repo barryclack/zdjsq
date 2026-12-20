@@ -318,9 +318,47 @@
     return `${year}-${month}-${day}`;
   }
 
-  // 更新左上角日期
   function updateTodayDate() {
     billDateEl.textContent = getTodayDateString();
+  }
+
+  // 金额四舍五入到“分”，规避二进制浮点误差（如 1.005、2.675）
+  function roundMoney(num) {
+    if (!isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+  }
+
+  // 数量汇总保留最多4位小数，消除 0.1+0.2 浮点尾巴
+  function roundQty(num) {
+    if (!isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 10000) / 10000;
+  }
+
+  // 安全解析非负数字
+  function parseSafeNumber(val) {
+    const s = String(val == null ? '' : val).trim();
+    if (!s) return 0;
+    const n = Number(s);
+    if (!isFinite(n) || n < 0) return 0;
+    return n;
+  }
+
+  // 清洗输入框：禁止负号、e、多个小数点
+  function bindNumericSanitize(input) {
+    input.addEventListener('keydown', (e) => {
+      if (['e', 'E', '+', '-'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+    input.addEventListener('input', () => {
+      let v = input.value;
+      v = v.replace(/[^\d.]/g, '');
+      const parts = v.split('.');
+      if (parts.length > 2) {
+        v = parts[0] + '.' + parts.slice(1).join('');
+      }
+      if (input.value !== v) input.value = v;
+    });
   }
 
   // 添加一行空白
@@ -334,10 +372,10 @@
         <input type="text" class="input-name" value="">
       </td>
       <td class="data-cell">
-        <input type="number" class="input-qty" value="" step="any">
+        <input type="text" inputmode="decimal" class="input-qty" value="">
       </td>
       <td class="data-cell">
-        <input type="number" class="input-price" value="" step="any">
+        <input type="text" inputmode="decimal" class="input-price" value="">
       </td>
       <td class="amt-cell"></td>
     `;
@@ -347,11 +385,15 @@
     const priceInput = tr.querySelector('.input-price');
     const amtCell = tr.querySelector('.amt-cell');
 
+    bindNumericSanitize(qtyInput);
+    bindNumericSanitize(priceInput);
+
     const updateRowAndTotal = () => {
-      const q = parseFloat(qtyInput.value) || 0;
-      const p = parseFloat(priceInput.value) || 0;
-      const amt = q * p;
-      amtCell.textContent = amt ? Number(amt.toFixed(4)) : '';
+      const q = parseSafeNumber(qtyInput.value);
+      const p = parseSafeNumber(priceInput.value);
+      const lineAmt = roundMoney(q * p);
+
+      amtCell.textContent = lineAmt > 0 ? String(lineAmt) : '';
       calculateTotals();
 
       if (tr === tbody.lastElementChild) {
@@ -386,31 +428,37 @@
     calculateTotals();
   }
 
-  // 计算总金额与总数
+  // 计算总金额与总数（总金额 = 各行已四舍五入到分的金额之和）
   function calculateTotals() {
     let totalAmount = 0;
     let totalCount = 0;
 
     document.querySelectorAll('#tableBody tr').forEach(tr => {
-      const q = parseFloat(tr.querySelector('.input-qty').value) || 0;
-      const p = parseFloat(tr.querySelector('.input-price').value) || 0;
-      totalAmount += q * p;
-      totalCount += q;
+      const q = parseSafeNumber(tr.querySelector('.input-qty').value);
+      const p = parseSafeNumber(tr.querySelector('.input-price').value);
+      const lineAmt = roundMoney(q * p);
+
+      totalAmount = roundMoney(totalAmount + lineAmt);
+      totalCount = roundQty(totalCount + q);
     });
 
-    totalAmountEl.textContent = Number(totalAmount.toFixed(4));
-    totalCountEl.textContent = Number(totalCount.toFixed(4));
+    totalAmountEl.textContent = totalAmount > 0 ? String(totalAmount) : '0';
+    totalCountEl.textContent = totalCount > 0 ? String(totalCount) : '0';
   }
 
   // 获取当前账单数据
   function getBillData() {
     const rows = [];
     document.querySelectorAll('#tableBody tr').forEach(tr => {
+      const q = parseSafeNumber(tr.querySelector('.input-qty').value);
+      const p = parseSafeNumber(tr.querySelector('.input-price').value);
+      const lineAmt = roundMoney(q * p);
+
       rows.push({
         name: tr.querySelector('.input-name').value.trim(),
         qty: tr.querySelector('.input-qty').value.trim(),
         price: tr.querySelector('.input-price').value.trim(),
-        amount: tr.querySelector('.amt-cell').textContent.trim()
+        amount: lineAmt > 0 ? String(lineAmt) : ''
       });
     });
 
@@ -473,10 +521,10 @@
     openWeixinNativePreview(dataUrl);
   });
 
+  // 金额统一两位小数（加 EPSILON 修正 1.005 等）
   function formatMoney(val) {
-    const num = parseFloat(val);
-    if (isNaN(num)) return '0.00';
-    return num.toFixed(2);
+    const num = parseSafeNumber(val);
+    return roundMoney(num).toFixed(2);
   }
 
   function drawFittedText(ctx, text, x, y, maxWidth) {
@@ -508,7 +556,6 @@
     const rawCustomer = data.customer.replace(/^客户[：:]\s*/, '').trim();
     const hasCustomer = rawCustomer !== '' && rawCustomer !== '无';
 
-    // 总金额独占一行，日期与总数量并列一行
     const amountY = infoStartY + 4;
     const dateRowY = amountY + 30;
     const customerY = dateRowY + 26;
@@ -525,7 +572,6 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // 白底
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
@@ -540,24 +586,22 @@
     ctx.font = 'bold 16px -apple-system, "PingFang SC", sans-serif';
     ctx.fillText('账单明细', padX, subTitleY);
 
-    // 1. 总金额独占一行，字体加大加粗
+    // 总金额独占一行，字体加大加粗
     ctx.fillStyle = '#000000';
     ctx.font = 'bold 20px -apple-system, "PingFang SC", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, amountY);
 
-    // 2. 日期和总数量并列一行，字体大小不变（14px 常规）
+    // 日期和总数量并列一行，14px 常规
     ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
     ctx.fillStyle = '#000000';
     ctx.fillText(`日期：${data.date}`, padX, dateRowY);
     ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, dateRowY);
 
-    // 3. 客户（如有）
     if (hasCustomer) {
       ctx.fillText(data.customer, padX, customerY);
     }
 
-    // 绘制表格
     const tableX = padX;
     const tableW = W - padX * 2;
 
