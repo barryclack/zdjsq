@@ -1,74 +1,623 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080a0d">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>账单计算器</title>
 <style>
-:root{--blue:#2188dc;--cyan:#a8f1ed;--ink:#090b0f;--line:#17202a}
-*{box-sizing:border-box}body{margin:0;background:#080a0d;color:#f5f7fa;font-family:system-ui,-apple-system,"Microsoft Yahei",sans-serif}
-button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:12px 15px;background:#20242b;color:#fff}
-.app{max-width:760px;margin:auto;padding:12px 10px 90px}.top{display:flex;align-items:center;justify-content:space-between;padding:12px 4px 18px}.top h1{font-size:21px;margin:0}.top small{color:#9ca7b3}
-.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.actions button{font-size:18px;min-height:52px}.primary{background:#1679ed}.outline{border:1px solid #1978d6;background:#10151c;color:#77baff}
-.summary{display:flex;justify-content:space-between;align-items:center;background:#171b22;border-radius:12px;padding:12px;margin:10px 0;color:#c4ccd5}.summary strong{font-size:25px;color:white}.datebar{display:flex;justify-content:space-between;align-items:center;background:#171b22;border-radius:10px;padding:10px 12px;margin-bottom:0;color:#dce4ec}
-.tablewrap{overflow-x:auto;border-radius:8px}table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:320px}th{background:#3289b9;color:#fff;font-weight:500;font-size:18px;padding:12px 4px;border:1px solid #14202b}td{border:1px solid #17272b;padding:7px 5px;background:var(--cyan);color:#071216;height:54px}td:first-child{width:38px;text-align:center}td:last-child{background:#3488b9;color:#fff;text-align:center;font-size:18px}th:first-child{width:38px}th:last-child{width:23%}td input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#061316;font-size:18px;padding:4px 2px}td input.num{text-align:center}td .del{background:transparent;color:#234;padding:2px 5px;font-size:14px}
-.addrow{width:100%;margin-top:9px;background:#18212b;border:1px dashed #426174;color:#a9e8ee}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;color:#7c8792;display:flex;justify-content:space-around;padding:9px 4px max(9px,env(safe-area-inset-bottom));box-shadow:0 -2px 14px #0002}.bottom span{text-align:center;font-size:12px}.bottom b{display:block;font-size:22px;color:#3789b8;font-weight:500}
-.modal{display:none;position:fixed;inset:0;background:#000b;z-index:5;overflow:auto;padding:20px 12px}.modal.show{display:flex;align-items:center;justify-content:center}.modalbox{width:min(100%,520px);background:#fff;color:#111;padding:14px;border-radius:8px;text-align:center}.receipt{width:100%;height:auto;display:block;background:white}.modal button{margin:10px 4px}.muted{color:#77818c;font-size:13px}.detail{display:none;max-width:620px;margin:24px auto;background:white;color:#111;padding:18px;border-radius:8px}.detail h2{text-align:center;margin:5px 0 16px}.detail .dhead{display:flex;justify-content:space-between;border:1px solid #777;padding:10px;font-weight:700}.detail table{min-width:0;color:#111;margin-top:12px}.detail th,.detail td{background:white;color:#111;border:1px solid #777;padding:9px 4px;font-size:15px;height:auto;text-align:center}.detail .total{font-size:22px;text-align:right;margin-top:16px;font-weight:700}.detail .back{background:#2188dc;color:#fff;margin-top:15px}
-@media(min-width:600px){.app{padding-top:25px}.actions button{font-size:20px}}
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-color: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .app-container {
+    width: 100%;
+    max-width: 430px;
+    background-color: #000;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding-bottom: 16px;
+  }
+
+  /* 顶部标题栏 */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 12px 6px;
+    background: #000;
+  }
+  .top-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* 操作按钮区 */
+  .action-area {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px 8px;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .btn-grid {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .action-btn {
+    background: #2c2c2e;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    height: 46px;
+    padding: 0 16px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .action-btn.primary {
+    background: #0066ff;
+  }
+  .action-btn:active {
+    opacity: 0.75;
+  }
+
+  /* 右侧总金额与总数 */
+  .summary-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 1px 2px;
+  }
+  .total-amount-box {
+    background: #1c1c1e;
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .total-amount-box .label {
+    font-size: 12px;
+    color: #8e8e93;
+  }
+  .total-amount-box .val {
+    font-size: 19px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .total-count {
+    font-size: 13px;
+    color: #d1d1d6;
+    padding-right: 4px;
+  }
+  .total-count span {
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  /* 元信息栏（日期与客户） */
+  .meta-bar {
+    background: #1c1c1e;
+    margin: 0 6px 4px;
+    border-radius: 6px 6px 0 0;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+  }
+  .meta-left .date-row {
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .meta-left .customer-row {
+    color: #8e8e93;
+    font-size: 13px;
+  }
+
+  /* 表格区 */
+  .table-wrapper {
+    margin: 0 6px;
+    position: relative;
+    flex: 1;
+    background: #7ce8df;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th, td {
+    border: 1px solid #111;
+    height: 36px;
+    font-size: 15px;
+    padding: 0 4px;
+  }
+  th {
+    background-color: #236b9e;
+    color: #fff;
+    font-weight: 500;
+    font-size: 15px;
+    height: 38px;
+  }
+  th .icon-circle {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    background: #fff;
+    color: #236b9e;
+    border-radius: 50%;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+    margin-left: 3px;
+    vertical-align: middle;
+  }
+  col.col-idx { width: 28px; }
+  col.col-name { width: 34%; }
+  col.col-qty { width: 18%; }
+  col.col-price { width: 18%; }
+  col.col-amt { width: 20%; }
+
+  td.idx {
+    background-color: #9bf5ed;
+    text-align: center;
+    font-size: 13px;
+    color: #000;
+  }
+  td.data-cell {
+    background-color: #a8f7ef;
+  }
+  tr.active-row td.data-cell {
+    background-color: #5ce2d8;
+  }
+  td.amt-cell {
+    background-color: #1f6da3;
+    color: #fff;
+    text-align: right;
+    padding-right: 8px;
+    font-weight: 500;
+  }
+
+  td input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    color: #000;
+    outline: none;
+    font-family: inherit;
+  }
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* 生成图片后：页面只有图片，支持长按保存 */
+  body.image-only-mode {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    display: block;
+    min-height: 100vh;
+    -webkit-touch-callout: default;
+  }
+  body.image-only-mode img {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    margin: 0 auto;
+    -webkit-touch-callout: default !important;
+    -webkit-user-select: auto;
+    user-select: auto;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
 </style>
 </head>
 <body>
-<main class="app" id="mainApp">
- <header class="top"><small>▧ 账单工具</small><h1>账单计算器</h1><small>手机网页版</small></header>
- <section class="actions">
-  <button class="primary" id="generate">生成图片</button><button id="share">分享</button><button id="clear">清空</button>
-  <button class="outline" id="save">保存账单</button><button id="print">打印</button><button id="newBill">新建账单</button>
- </section>
- <div class="summary"><span>总金额</span><strong id="grandTotal">¥ 0.00</strong><span>总数：<b id="totalQty">0</b></span></div>
- <div class="datebar"><span>日期：<input id="billDate" type="date" style="background:transparent;color:white;border:0"></span><span id="billType">销售出库</span></div>
- <div class="tablewrap">
-  <table><thead><tr><th>序</th><th>名称</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody id="rows"></tbody></table>
- </div>
- <p class="muted" style="text-align:center">填写商品信息后，点击「生成图片」制作带二维码的账单</p>
-</main>
-<section class="detail" id="detailPage">
- <h2>账单详情</h2><div class="dhead"><span>总金额：<b id="dTotal"></b></span><span>总数量：<b id="dQty"></b></span></div>
- <p id="dDate"></p>
- <table><thead><tr><th>序号</th><th>名称</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody id="dRows"></tbody></table>
- <div class="total" id="dGrand"></div><p class="muted" style="text-align:center">账单详情 · 扫码查看</p>
- <button class="back" onclick="location.href=location.pathname">返回账单计算器</button>
-</section>
-<div class="modal" id="preview"><div class="modalbox"><h3 style="margin:4px 0 10px">账单图片预览</h3><canvas id="receipt" class="receipt"></canvas><p class="muted">长按图片可保存；扫码二维码可查看账单详情</p><button class="primary" id="download">保存图片</button><button id="close">关闭</button></div></div>
-<div id="qrwork" style="position:absolute;left:-9999px;top:-9999px"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<div class="app-container" id="appContainer">
+  <!-- 顶部栏 -->
+  <div class="top-bar">
+    <div class="top-title">账单计算器</div>
+  </div>
+
+  <!-- 操作区：生成图片 + 清空并排 -->
+  <div class="action-area">
+    <div class="btn-grid">
+      <button class="action-btn primary" id="btnGenerate">生成图片</button>
+      <button class="action-btn" id="btnClear">清空</button>
+    </div>
+
+    <div class="summary-area">
+      <div class="total-amount-box">
+        <span class="label">总金额</span>
+        <span class="val">¥ <span id="totalAmount">0</span></span>
+      </div>
+      <div class="total-count">总数：<span id="totalCount">0</span></div>
+    </div>
+  </div>
+
+  <!-- 客户与日期栏 -->
+  <div class="meta-bar">
+    <div class="meta-left">
+      <div class="date-row" contenteditable="true" id="billDate">2026-12-20</div>
+      <div class="customer-row" contenteditable="true" id="billCustomer">客户：无</div>
+    </div>
+  </div>
+
+  <!-- 表格 -->
+  <div class="table-wrapper" id="tableWrapper">
+    <table id="billTable">
+      <colgroup>
+        <col class="col-idx">
+        <col class="col-name">
+        <col class="col-qty">
+        <col class="col-price">
+        <col class="col-amt">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>⊕</th>
+          <th style="text-align:left; padding-left:12px;">名称 👆</th>
+          <th>数量 <span class="icon-circle">✓</span></th>
+          <th>价格 <span class="icon-circle">✓</span></th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
 <script>
-const $=s=>document.querySelector(s), rows=$('#rows');
-const today=new Date();$('#billDate').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
-function addRow(item={name:'',qty:'',price:''}){let tr=document.createElement('tr');tr.innerHTML=`<td class="idx"></td><td><input aria-label="商品名称" placeholder="商品名称" value=""></td><td><input class="num" aria-label="数量" inputmode="decimal" placeholder="0" value=""></td><td><input class="num" aria-label="单价" inputmode="decimal" placeholder="0.00" value=""></td><td class="amount">0.00</td>`;let ins=tr.querySelectorAll('input');ins[0].value=item.name;ins[1].value=item.qty;ins[2].value=item.price;ins[0].addEventListener('input',()=>{update();if(tr===rows.lastElementChild&&ins[0].value.trim())addRow()});
-ins[1].addEventListener('input',()=>{ins[1].value=cleanNumber(ins[1].value);update()});
-ins[2].addEventListener('input',()=>{ins[2].value=cleanNumber(ins[2].value);update()});
-rows.appendChild(tr);update()}
-function cleanNumber(value){let v=String(value).replace(/[^0-9.]/g,'');let dot=v.indexOf('.');if(dot!==-1)v=v.slice(0,dot+1)+v.slice(dot+1).replace(/\\./g,'');return v}
-function data(){return [...rows.querySelectorAll('tr')].map(tr=>{let i=tr.querySelectorAll('input');let qty=Number(i[1].value)||0,price=Number(i[2].value)||0;return {name:i[0].value.trim(),qty,price,amount:qty*price}}).filter(x=>x.name||x.qty||x.price)}
-function totals(){let d=data();return {items:d,total:d.reduce((s,x)=>s+x.amount,0),qty:d.reduce((s,x)=>s+x.qty,0),date:$('#billDate').value}}
-function update(){[...rows.children].forEach((tr,n)=>{tr.querySelector('.idx').textContent=n+1;let i=tr.querySelectorAll('input'),v=(Number(i[1].value)||0)*(Number(i[2].value)||0);tr.querySelector('.amount').textContent=v.toFixed(2)});let t=totals();$('#grandTotal').textContent='¥ '+t.total.toFixed(2);$('#totalQty').textContent=t.qty}
-function loadBill(t){rows.innerHTML='';(t.items.length?t.items:[{}]).forEach(x=>addRow({name:x.name||'',qty:x.qty??'',price:x.price??''}));$('#billDate').value=t.date||$('#billDate').value;update()}
-$('#clear').onclick=()=>{if(confirm('确定清空当前账单吗？'))loadBill({items:[],date:$('#billDate').value})};
-$('#newBill').onclick=()=>{loadBill({items:[{}],date:$('#billDate').value});history.replaceState(null,'',location.pathname)};
-$('#save').onclick=()=>{localStorage.setItem('bill-calculator-draft',JSON.stringify(totals()));alert('账单已保存在当前浏览器中。')};
-window.addEventListener('load',()=>{let saved=localStorage.getItem('bill-calculator-draft');if(saved&&!location.hash){try{loadBill(JSON.parse(saved))}catch(e){}}});
-function b64(obj){let bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function from64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);let bin=atob(s),bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}
-function showDetail(t){$('#mainApp').style.display='none';$('#detailPage').style.display='block';$('#dTotal').textContent='¥ '+t.total.toFixed(2);$('#dQty').textContent=t.qty;$('#dDate').textContent='日期：'+t.date;$('#dGrand').textContent='合计：¥ '+t.total.toFixed(2);$('#dRows').innerHTML=t.items.map((x,n)=>`<tr><td>${n+1}</td><td>${esc(x.name)}</td><td>${x.qty}</td><td>${x.price.toFixed(2)}</td><td>${x.amount.toFixed(2)}</td></tr>`).join('')}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-if(location.hash.startsWith('#bill=')){try{showDetail(from64(location.hash.slice(6)))}catch(e){alert('账单二维码内容无法读取')}}
-async function makeImage(){let t=totals();if(!t.items.length){alert('请先填写商品');return}let link=location.origin+location.pathname+'#bill='+b64(t);$('#qrwork').innerHTML='';if(typeof QRCode==='undefined'){alert('二维码组件加载失败，请检查网络后重试');return}new QRCode($('#qrwork'),{text:link,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});await new Promise(r=>setTimeout(r,150));let q=$('#qrwork canvas');if(!q){alert('二维码生成失败');return}let c=$('#receipt'),ctx=c.getContext('2d'),w=900,rowH=58,header=170,qrH=280,foot=80;c.width=w;c.height=header+qrH+rowH*(t.items.length+1)+foot;ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#111';ctx.font='bold 34px sans-serif';ctx.fillText('账单明细',40,52);ctx.font='26px sans-serif';ctx.fillText('总金额：¥ '+t.total.toFixed(2),40,110);ctx.fillText('总数量：'+t.qty,510,110);ctx.fillText('日期：'+t.date,40,150);ctx.drawImage(q,(w-220)/2,header+5,220,220);ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('扫码查看账单详情',(w/2),header+250);ctx.textAlign='left';let y=header+qrH;let widths=[65,350,130,140,175],xs=[0,65,415,545,685];ctx.strokeStyle='#555';ctx.lineWidth=2;let heads=['序号','名称','数量','单价','金额'];for(let j=0;j<5;j++){ctx.strokeRect(xs[j],y,widths[j],rowH);ctx.font='bold 23px sans-serif';ctx.fillText(heads[j],xs[j]+12,y+37)}y+=rowH;t.items.forEach((x,n)=>{let vals=[n+1,x.name,x.qty,x.price.toFixed(2),x.amount.toFixed(2)];for(let j=0;j<5;j++){ctx.strokeRect(xs[j],y,widths[j],rowH);ctx.font='22px sans-serif';ctx.fillText(String(vals[j]).slice(0,18),xs[j]+12,y+37)}y+=rowH});ctx.font='22px sans-serif';ctx.fillText('由网页账单计算器生成',w/2-125,y+48);$('#preview').classList.add('show')}
-$('#generate').onclick=makeImage;$('#close').onclick=()=>$('#preview').classList.remove('show');
-$('#download').onclick=()=>{let a=document.createElement('a');a.download='账单-'+$('#billDate').value+'.png';a.href=$('#receipt').toDataURL('image/png');a.click()};
-$('#share').onclick=async()=>{let t=totals(),url=location.origin+location.pathname+'#bill='+b64(t);if(navigator.share){try{await navigator.share({title:'账单详情',text:'查看账单详情',url})}catch(e){}}else{await navigator.clipboard.writeText(url);alert('账单链接已复制')}}
-$('#print').onclick=()=>window.print();addRow();
+  const tbody = document.getElementById('tableBody');
+  const totalAmountEl = document.getElementById('totalAmount');
+  const totalCountEl = document.getElementById('totalCount');
+
+  // 添加一行空白
+  function addRow() {
+    const tr = document.createElement('tr');
+    const idx = tbody.children.length + 1;
+
+    tr.innerHTML = `
+      <td class="idx">${idx}</td>
+      <td class="data-cell">
+        <input type="text" class="input-name" value="">
+      </td>
+      <td class="data-cell">
+        <input type="number" class="input-qty" value="" step="any">
+      </td>
+      <td class="data-cell">
+        <input type="number" class="input-price" value="" step="any">
+      </td>
+      <td class="amt-cell"></td>
+    `;
+
+    const nameInput = tr.querySelector('.input-name');
+    const qtyInput = tr.querySelector('.input-qty');
+    const priceInput = tr.querySelector('.input-price');
+    const amtCell = tr.querySelector('.amt-cell');
+
+    const updateRowAndTotal = () => {
+      const q = parseFloat(qtyInput.value) || 0;
+      const p = parseFloat(priceInput.value) || 0;
+      const amt = q * p;
+      amtCell.textContent = amt ? Number(amt.toFixed(4)) : '';
+      calculateTotals();
+
+      // 最后一行有输入内容时自动添加新行
+      if (tr === tbody.lastElementChild) {
+        if (nameInput.value.trim() !== '' || qtyInput.value !== '' || priceInput.value !== '') {
+          addRow();
+        }
+      }
+    };
+
+    [nameInput, qtyInput, priceInput].forEach(inp => {
+      inp.addEventListener('focus', () => {
+        document.querySelectorAll('#tableBody tr').forEach(r => r.classList.remove('active-row'));
+        tr.classList.add('active-row');
+
+        if (tr === tbody.lastElementChild) {
+          addRow();
+        }
+      });
+      inp.addEventListener('input', updateRowAndTotal);
+    });
+
+    tbody.appendChild(tr);
+    return tr;
+  }
+
+  // 初始化全空表格（默认5行空白，不够自动加）
+  function initEmptyTable(rows = 5) {
+    tbody.innerHTML = '';
+    for (let i = 0; i < rows; i++) {
+      addRow();
+    }
+    calculateTotals();
+  }
+
+  // 计算总金额与总数
+  function calculateTotals() {
+    let totalAmount = 0;
+    let totalCount = 0;
+
+    document.querySelectorAll('#tableBody tr').forEach(tr => {
+      const q = parseFloat(tr.querySelector('.input-qty').value) || 0;
+      const p = parseFloat(tr.querySelector('.input-price').value) || 0;
+      totalAmount += q * p;
+      totalCount += q;
+    });
+
+    totalAmountEl.textContent = Number(totalAmount.toFixed(4));
+    totalCountEl.textContent = Number(totalCount.toFixed(4));
+  }
+
+  // 获取当前账单数据
+  function getBillData() {
+    const rows = [];
+    document.querySelectorAll('#tableBody tr').forEach(tr => {
+      rows.push({
+        name: tr.querySelector('.input-name').value.trim(),
+        qty: tr.querySelector('.input-qty').value.trim(),
+        price: tr.querySelector('.input-price').value.trim(),
+        amount: tr.querySelector('.amt-cell').textContent.trim()
+      });
+    });
+
+    return {
+      date: document.getElementById('billDate').textContent.trim(),
+      customer: document.getElementById('billCustomer').textContent.trim(),
+      totalAmount: totalAmountEl.textContent.trim(),
+      totalCount: totalCountEl.textContent.trim(),
+      rows: rows
+    };
+  }
+
+  // 清空按钮
+  document.getElementById('btnClear').addEventListener('click', () => {
+    initEmptyTable(5);
+  });
+
+  // 生成图片并跳转到纯图片页面（支持长按保存）
+  document.getElementById('btnGenerate').addEventListener('click', () => {
+    const data = getBillData();
+    const canvas = drawBillCanvas(data);
+
+    const showImage = (srcUrl) => {
+      document.body.className = 'image-only-mode';
+      document.body.innerHTML = '';
+
+      const img = document.createElement('img');
+      img.src = srcUrl;
+      img.alt = '长按保存账单图片';
+      img.setAttribute('draggable', 'false');
+      document.body.appendChild(img);
+
+      document.title = '账单图片';
+      window.scrollTo(0, 0);
+    };
+
+    if (canvas.toBlob) {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const blobUrl = URL.createObjectURL(blob);
+          showImage(blobUrl);
+        } else {
+          showImage(canvas.toDataURL('image/png'));
+        }
+      }, 'image/png');
+    } else {
+      showImage(canvas.toDataURL('image/png'));
+    }
+  });
+
+  // 金额两位小数格式化
+  function formatMoney(val) {
+    const num = parseFloat(val);
+    if (isNaN(num)) return '0.00';
+    return num.toFixed(2);
+  }
+
+  // 超长文本裁剪绘制
+  function drawFittedText(ctx, text, x, y, maxWidth) {
+    if (!text) return;
+    let str = String(text);
+    if (ctx.measureText(str).width <= maxWidth) {
+      ctx.fillText(str, x, y);
+      return;
+    }
+    while (str.length > 0 && ctx.measureText(str + '…').width > maxWidth) {
+      str = str.slice(0, -1);
+    }
+    ctx.fillText(str + '…', x, y);
+  }
+
+  // 白色账单文档排版绘制（无二维码、无底部两行字）
+  function drawBillCanvas(data) {
+    const dpr = 2;
+    const W = 480;
+    const padX = 24;
+
+    // 过滤掉全空行，仅保留有内容的行
+    const validRows = data.rows.filter(r => r.name !== '' || r.qty !== '' || r.price !== '');
+    const rowCount = Math.max(validRows.length, 1);
+
+    const titleY = 46;
+    const subTitleY = 92;
+    const infoStartY = 124;
+
+    // 判断是否有客户信息
+    const rawCustomer = data.customer.replace(/^客户[：:]\s*/, '').trim();
+    const hasCustomer = rawCustomer !== '' && rawCustomer !== '无';
+    const infoLines = hasCustomer ? 3 : 2;
+
+    const tableY = infoStartY + infoLines * 24 + 18;
+    const headerH = 34;
+    const rowH = 34;
+    const tableH = headerH + rowCount * rowH;
+
+    // 表格结束直接留白收尾
+    const H = tableY + tableH + 28;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // 白底背景
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // 主标题
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 22px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('账单图片预览', W / 2, titleY);
+
+    // 副标题
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 16px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText('账单明细', padX, subTitleY);
+
+    // 摘要信息
+    ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillStyle = '#000000';
+    ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, infoStartY);
+
+    // 总数量（右侧偏中）
+    ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, infoStartY);
+
+    // 日期
+    ctx.fillText(`日期：${data.date}`, padX, infoStartY + 24);
+
+    // 客户（如有）
+    if (hasCustomer) {
+      ctx.fillText(data.customer, padX, infoStartY + 48);
+    }
+
+    // 绘制表格
+    const tableX = padX;
+    const tableW = W - padX * 2;
+
+    // 列宽比例：序号 12%、名称 36%、数量 14%、单价 18%、金额 20%
+    const colW = [
+      Math.round(tableW * 0.12),
+      Math.round(tableW * 0.36),
+      Math.round(tableW * 0.14),
+      Math.round(tableW * 0.18),
+      0
+    ];
+    colW[4] = tableW - (colW[0] + colW[1] + colW[2] + colW[3]);
+
+    ctx.strokeStyle = '#333333';
+    ctx.lineWidth = 1;
+
+    // 表头外框
+    ctx.strokeRect(tableX + 0.5, tableY + 0.5, tableW - 1, headerH);
+
+    // 表头竖线
+    let vx = tableX;
+    for (let i = 0; i < 4; i++) {
+      vx += colW[i];
+      ctx.beginPath();
+      ctx.moveTo(vx + 0.5, tableY);
+      ctx.lineTo(vx + 0.5, tableY + headerH);
+      ctx.stroke();
+    }
+
+    // 表头文字
+    const headers = ['序号', '名称', '数量', '单价', '金额'];
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 14px -apple-system, "PingFang SC", sans-serif';
+    let cx = tableX;
+    headers.forEach((h, i) => {
+      if (i === 0) {
+        ctx.textAlign = 'center';
+        ctx.fillText(h, cx + colW[i] / 2, tableY + 22);
+      } else {
+        ctx.textAlign = 'left';
+        ctx.fillText(h, cx + 8, tableY + 22);
+      }
+      cx += colW[i];
+    });
+
+    // 数据行
+    for (let r = 0; r < rowCount; r++) {
+      const y = tableY + headerH + r * rowH;
+      const row = validRows[r] || { name: '', qty: '', price: '', amount: '' };
+
+      // 行外框
+      ctx.strokeRect(tableX + 0.5, y + 0.5, tableW - 1, rowH);
+
+      // 行竖线
+      let vx2 = tableX;
+      for (let i = 0; i < 4; i++) {
+        vx2 += colW[i];
+        ctx.beginPath();
+        ctx.moveTo(vx2 + 0.5, y);
+        ctx.lineTo(vx2 + 0.5, y + rowH);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#000000';
+      ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
+
+      // 序号
+      ctx.textAlign = 'center';
+      ctx.fillText(String(r + 1), tableX + colW[0] / 2, y + 22);
+
+      // 名称
+      ctx.textAlign = 'left';
+      drawFittedText(ctx, row.name, tableX + colW[0] + 8, y + 22, colW[1] - 16);
+
+      // 数量
+      drawFittedText(ctx, row.qty, tableX + colW[0] + colW[1] + 8, y + 22, colW[2] - 16);
+
+      // 单价
+      const priceStr = row.price !== '' ? formatMoney(row.price) : '';
+      drawFittedText(ctx, priceStr, tableX + colW[0] + colW[1] + colW[2] + 8, y + 22, colW[3] - 16);
+
+      // 金额
+      const amtStr = row.amount !== '' ? formatMoney(row.amount) : '';
+      drawFittedText(ctx, amtStr, tableX + colW[0] + colW[1] + colW[2] + colW[3] + 8, y + 22, colW[4] - 16);
+    }
+
+    return canvas;
+  }
+
+  // 初始化（全空）
+  initEmptyTable(5);
 </script>
-<nav class="bottom"><span><b>▦</b>首页</span><span><b>▤</b>报价表</span><span><b>▦</b>数据统计</span><span><b>￥</b>账单</span><span><b>◯</b>个人中心</span></nav>
-</body></html>
+</body>
+</html>
