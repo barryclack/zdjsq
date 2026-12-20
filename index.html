@@ -492,7 +492,7 @@
     ctx.fillText(str + '…', x, y);
   }
 
-  // 白色账单文档排版绘制（无二维码、无底部两行字）
+  // 白色账单文档排版绘制（总金额独占加大加粗，日期与总数量并列）
   function drawBillCanvas(data) {
     const dpr = 2;
     const W = 480;
@@ -507,9 +507,13 @@
 
     const rawCustomer = data.customer.replace(/^客户[：:]\s*/, '').trim();
     const hasCustomer = rawCustomer !== '' && rawCustomer !== '无';
-    const infoLines = hasCustomer ? 3 : 2;
 
-    const tableY = infoStartY + infoLines * 24 + 18;
+    // 总金额独占一行，日期与总数量并列一行
+    const amountY = infoStartY + 4;
+    const dateRowY = amountY + 30;
+    const customerY = dateRowY + 26;
+
+    const tableY = hasCustomer ? (customerY + 18) : (dateRowY + 22);
     const headerH = 34;
     const rowH = 34;
     const tableH = headerH + rowCount * rowH;
@@ -521,28 +525,39 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
+    // 白底
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
+    // 主标题
     ctx.fillStyle = '#000000';
     ctx.font = 'bold 22px -apple-system, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('账单图片预览', W / 2, titleY);
 
+    // 副标题
     ctx.textAlign = 'left';
     ctx.font = 'bold 16px -apple-system, "PingFang SC", sans-serif';
     ctx.fillText('账单明细', padX, subTitleY);
 
+    // 1. 总金额独占一行，字体加大加粗
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 20px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, amountY);
+
+    // 2. 日期和总数量并列一行，字体大小不变（14px 常规）
     ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
     ctx.fillStyle = '#000000';
-    ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, infoStartY);
-    ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, infoStartY);
-    ctx.fillText(`日期：${data.date}`, padX, infoStartY + 24);
+    ctx.fillText(`日期：${data.date}`, padX, dateRowY);
+    ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, dateRowY);
 
+    // 3. 客户（如有）
     if (hasCustomer) {
-      ctx.fillText(data.customer, padX, infoStartY + 48);
+      ctx.fillText(data.customer, padX, customerY);
     }
 
+    // 绘制表格
     const tableX = padX;
     const tableW = W - padX * 2;
 
