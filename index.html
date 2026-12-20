@@ -2,709 +2,242 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>账单计算器</title>
 <style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-  body {
-    background-color: #000;
-    color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    min-height: 100vh;
-  }
-  .app-container {
-    width: 100%;
-    max-width: 430px;
-    background-color: #000;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    padding-bottom: 16px;
-  }
-
-  /* 顶部标题栏 */
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 12px 6px;
-    background: #000;
-  }
-  .top-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #fff;
-  }
-
-  /* 操作按钮区 */
-  .action-area {
-    display: flex;
-    justify-content: space-between;
-    padding: 6px 10px 8px;
-    gap: 8px;
-    align-items: stretch;
-  }
-  .btn-grid {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-  .action-btn {
-    background: #2c2c2e;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    height: 46px;
-    padding: 0 16px;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .action-btn.primary {
-    background: #0066ff;
-  }
-  .action-btn:active {
-    opacity: 0.75;
-  }
-
-  /* 右侧总金额与总数 */
-  .summary-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding: 1px 2px;
-  }
-  .total-amount-box {
-    background: #1c1c1e;
-    border-radius: 8px;
-    padding: 6px 10px;
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .total-amount-box .label {
-    font-size: 12px;
-    color: #8e8e93;
-  }
-  .total-amount-box .val {
-    font-size: 19px;
-    font-weight: 600;
-    color: #fff;
-  }
-  .total-count {
-    font-size: 13px;
-    color: #d1d1d6;
-    padding-right: 4px;
-  }
-  .total-count span {
-    color: #fff;
-    font-weight: 600;
-    font-size: 14px;
-  }
-
-  /* 元信息栏（日期与客户） */
-  .meta-bar {
-    background: #1c1c1e;
-    margin: 0 6px 4px;
-    border-radius: 6px 6px 0 0;
-    padding: 8px 10px;
-    display: flex;
-    align-items: center;
-    font-size: 13px;
-  }
-  .meta-left .date-row {
-    color: #fff;
-    font-size: 14px;
-    margin-bottom: 2px;
-  }
-  .meta-left .customer-row {
-    color: #8e8e93;
-    font-size: 13px;
-  }
-
-  /* 表格区 */
-  .table-wrapper {
-    margin: 0 6px;
-    position: relative;
-    flex: 1;
-    background: #7ce8df;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-  }
-  th, td {
-    border: 1px solid #111;
-    height: 36px;
-    font-size: 15px;
-    padding: 0 4px;
-  }
-  th {
-    background-color: #236b9e;
-    color: #fff;
-    font-weight: 500;
-    font-size: 15px;
-    height: 38px;
-  }
-  th .icon-circle {
-    display: inline-block;
-    width: 15px;
-    height: 15px;
-    background: #fff;
-    color: #236b9e;
-    border-radius: 50%;
-    font-size: 11px;
-    line-height: 15px;
-    text-align: center;
-    margin-left: 3px;
-    vertical-align: middle;
-  }
-  col.col-idx { width: 28px; }
-  col.col-name { width: 34%; }
-  col.col-qty { width: 18%; }
-  col.col-price { width: 18%; }
-  col.col-amt { width: 20%; }
-
-  td.idx {
-    background-color: #9bf5ed;
-    text-align: center;
-    font-size: 13px;
-    color: #000;
-  }
-  td.data-cell {
-    background-color: #a8f7ef;
-  }
-  tr.active-row td.data-cell {
-    background-color: #5ce2d8;
-  }
-  td.amt-cell {
-    background-color: #1f6da3;
-    color: #fff;
-    text-align: right;
-    padding-right: 8px;
-    font-weight: 500;
-  }
-
-  td input {
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: transparent;
-    font-size: 15px;
-    color: #000;
-    outline: none;
-    font-family: inherit;
-  }
-  td input[type="number"]::-webkit-inner-spin-button,
-  td input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  /* 生成图片后：页面只有这一张图片，保证微信可长按保存/转发 */
-  html.image-only-html,
-  body.image-only-mode {
-    margin: 0;
-    padding: 0;
-    background: #ffffff;
-    display: block;
-    min-height: 100vh;
-    width: 100%;
-    overflow-x: hidden;
-    -webkit-touch-callout: default;
-  }
-  body.image-only-mode img {
-    display: block;
-    width: 100%;
-    max-width: 480px;
-    height: auto;
-    margin: 0 auto;
-    -webkit-touch-callout: default !important;
-    -webkit-user-select: none;
-    user-select: none;
-    pointer-events: auto;
-  }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;font-family:-apple-system,"PingFang SC",sans-serif;display:flex;justify-content:center;min-height:100vh}
+.app{width:100%;max-width:430px;background:#000;padding-bottom:16px}
+.top{position:relative;display:flex;align-items:center;justify-content:center;height:46px}
+.top h1{font-size:18px;font-weight:600}
+#modeBtn{position:absolute;right:10px;top:8px;background:#2c2c2e;color:#fff;border:1px solid #3a3a3c;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
+#modeBtn.on{background:#0066ff;border-color:#0066ff}
+.act{display:flex;justify-content:space-between;padding:4px 10px 8px;gap:8px}
+.btns{display:flex;gap:8px}
+.btn{background:#2c2c2e;color:#fff;border:0;border-radius:10px;height:46px;padding:0 16px;font-size:16px;font-weight:600;white-space:nowrap}
+.btn.p{background:#0066ff}
+.sum{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}
+.tbox{background:#1c1c1e;border-radius:8px;padding:6px 10px;display:flex;align-items:baseline;gap:6px;width:100%;justify-content:flex-end}
+.tbox span{font-size:12px;color:#8e8e93}
+.tbox b{font-size:19px;color:#fff}
+.tcnt{font-size:13px;color:#d1d1d6}
+.tcnt b{color:#fff;font-size:14px}
+.meta{background:#1c1c1e;margin:0 6px 4px;border-radius:6px 6px 0 0;padding:8px 10px;font-size:14px}
+#cust{color:#8e8e93;font-size:13px;margin-top:2px}
+.tw{margin:0 6px;background:#7ce8df;overflow-x:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid #111;height:36px;font-size:15px;padding:0 4px}
+th{background:#236b9e;color:#fff;font-weight:500;height:38px}
+.ic{display:inline-block;width:15px;height:15px;background:#fff;color:#236b9e;border-radius:50%;font-size:11px;line-height:15px;text-align:center;margin-left:2px}
+.idx{background:#9bf5ed;text-align:center;font-size:13px;color:#000}
+.dc{background:#a8f7ef}
+tr.on .dc{background:#5ce2d8}
+.ac{background:#1f6da3;color:#fff;text-align:right;padding-right:8px;font-weight:500}
+td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;color:#000;outline:0}
+html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
+body.io img{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
 </style>
 </head>
 <body>
-
-<div class="app-container" id="appContainer">
-  <!-- 顶部栏 -->
-  <div class="top-bar">
-    <div class="top-title">账单计算器</div>
-  </div>
-
-  <!-- 操作区：生成图片 + 清空并排 -->
-  <div class="action-area">
-    <div class="btn-grid">
-      <button class="action-btn primary" id="btnGenerate">生成图片</button>
-      <button class="action-btn" id="btnClear">清空</button>
-    </div>
-
-    <div class="summary-area">
-      <div class="total-amount-box">
-        <span class="label">总金额</span>
-        <span class="val">¥ <span id="totalAmount">0</span></span>
-      </div>
-      <div class="total-count">总数：<span id="totalCount">0</span></div>
+<div class="app">
+  <div class="top"><h1>账单计算器</h1><button id="modeBtn">模式2</button></div>
+  <div class="act">
+    <div class="btns"><button class="btn p" id="gen">生成图片</button><button class="btn" id="clr">清空</button></div>
+    <div class="sum">
+      <div class="tbox"><span>总金额</span><b>¥ <i id="totA" style="font-style:normal">0</i></b></div>
+      <div class="tcnt">总数：<b id="totC">0</b></div>
     </div>
   </div>
-
-  <!-- 客户与日期栏 -->
-  <div class="meta-bar">
-    <div class="meta-left">
-      <div class="date-row" contenteditable="true" id="billDate"></div>
-      <div class="customer-row" contenteditable="true" id="billCustomer">客户：无</div>
-    </div>
+  <div class="meta">
+    <div id="dt" contenteditable="true"></div>
+    <div id="cust" contenteditable="true">客户：无</div>
   </div>
-
-  <!-- 表格 -->
-  <div class="table-wrapper" id="tableWrapper">
-    <table id="billTable">
-      <colgroup>
-        <col class="col-idx">
-        <col class="col-name">
-        <col class="col-qty">
-        <col class="col-price">
-        <col class="col-amt">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>⊕</th>
-          <th style="text-align:left; padding-left:12px;">名称 👆</th>
-          <th>数量 <span class="icon-circle">✓</span></th>
-          <th>价格 <span class="icon-circle">✓</span></th>
-          <th>金额</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody"></tbody>
-    </table>
+  <div class="tw">
+    <table><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table>
   </div>
 </div>
-
 <script>
-  const tbody = document.getElementById('tableBody');
-  const totalAmountEl = document.getElementById('totalAmount');
-  const totalCountEl = document.getElementById('totalCount');
-  const billDateEl = document.getElementById('billDate');
+const $=id=>document.getElementById(id),tb=$('tb'),cg=$('cg'),th=$('th');
+let mode=1;
+const UA=navigator.userAgent||'',isWX=/MicroMessenger/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowStr=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const r2=n=>!isFinite(n)?0:Math.round((n+Number.EPSILON)*100)/100;
+const r4=n=>!isFinite(n)?0:Math.round((n+Number.EPSILON)*10000)/10000;
+const num=v=>{const s=String(v==null?'':v).trim();if(!s)return 0;const n=Number(s);return !isFinite(n)||n<0?0:n};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmtM=v=>r2(num(v)).toFixed(2);
 
-  const UA = navigator.userAgent || '';
-  const isWeixin = /MicroMessenger/i.test(UA);
-  const isIOS = /iPhone|iPad|iPod/i.test(UA);
+function filter(inp){
+  if(!inp)return;
+  inp.addEventListener('keydown',e=>{if(['e','E','+','-'].includes(e.key))e.preventDefault()});
+  inp.addEventListener('input',()=>{let v=inp.value.replace(/[^\d.]/g,''),p=v.split('.');if(p.length>2)v=p[0]+'.'+p.slice(1).join('');if(inp.value!==v)inp.value=v});
+}
 
-  // 获取当天日期 YYYY-MM-DD
-  function getTodayDateString() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+function renderHead(){
+  if(mode===1){
+    cg.innerHTML='<col style="width:28px"><col style="width:34%"><col style="width:18%"><col style="width:18%"><col style="width:20%">';
+    th.innerHTML='<tr><th>⊕</th><th style="text-align:left;padding-left:10px">名称 👆</th><th>数量 <span class="ic">✓</span></th><th>价格 <span class="ic">✓</span></th><th>金额</th></tr>';
+  }else{
+    cg.innerHTML='<col style="width:28px"><col style="width:46%"><col style="width:22%"><col style="width:auto">';
+    th.innerHTML='<tr><th>⊕</th><th style="text-align:left;padding-left:10px">名称 👆</th><th>价格 <span class="ic">✓</span></th><th>金额</th></tr>';
   }
+}
 
-  // 获取当前完整时间 YYYY-MM-DD HH:mm:ss
-  function getNowDateTimeString() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+function addRow(pre={}){
+  const tr=document.createElement('tr'),idx=tb.children.length+1;
+  if(mode===1){
+    tr.innerHTML=`<td class="idx">${idx}</td><td class="dc"><input class="nm" value="${esc(pre.name||'')}"></td><td class="dc"><input class="qt" inputmode="decimal" value="${esc(pre.qty||'')}"></td><td class="dc"><input class="pr" inputmode="decimal" value="${esc(pre.price||'')}"></td><td class="ac"></td>`;
+  }else{
+    tr.innerHTML=`<td class="idx">${idx}</td><td class="dc"><input class="nm" value="${esc(pre.name||'')}"></td><td class="dc"><input class="pr" inputmode="decimal" value="${esc(pre.price||'')}"></td><td class="ac"></td>`;
   }
-
-  function updateTodayDate() {
-    billDateEl.textContent = getTodayDateString();
-  }
-
-  // 金额四舍五入到“分”，规避二进制浮点误差（如 1.005、2.675）
-  function roundMoney(num) {
-    if (!isFinite(num)) return 0;
-    return Math.round((num + Number.EPSILON) * 100) / 100;
-  }
-
-  // 数量汇总保留最多4位小数，消除 0.1+0.2 浮点尾巴
-  function roundQty(num) {
-    if (!isFinite(num)) return 0;
-    return Math.round((num + Number.EPSILON) * 10000) / 10000;
-  }
-
-  // 安全解析非负数字
-  function parseSafeNumber(val) {
-    const s = String(val == null ? '' : val).trim();
-    if (!s) return 0;
-    const n = Number(s);
-    if (!isFinite(n) || n < 0) return 0;
-    return n;
-  }
-
-  // 清洗输入框：禁止负号、e、多个小数点
-  function bindNumericSanitize(input) {
-    input.addEventListener('keydown', (e) => {
-      if (['e', 'E', '+', '-'].includes(e.key)) {
-        e.preventDefault();
-      }
+  const nm=tr.querySelector('.nm'),qt=tr.querySelector('.qt'),pr=tr.querySelector('.pr'),ac=tr.querySelector('.ac');
+  filter(qt);filter(pr);
+  const upd=()=>{
+    const q=mode===1?num(qt.value):((nm.value.trim()||pr.value.trim())?1:0);
+    const a=r2(q*num(pr.value));
+    ac.textContent=a>0?a:'';
+    calc();
+    if(tr===tb.lastElementChild&&(nm.value.trim()||pr.value||(qt&&qt.value)))addRow();
+  };
+  [nm,qt,pr].filter(Boolean).forEach(inp=>{
+    inp.addEventListener('focus',()=>{
+      document.querySelectorAll('#tb tr').forEach(r=>r.classList.remove('on'));
+      tr.classList.add('on');
+      if(tr===tb.lastElementChild)addRow();
     });
-    input.addEventListener('input', () => {
-      let v = input.value;
-      v = v.replace(/[^\d.]/g, '');
-      const parts = v.split('.');
-      if (parts.length > 2) {
-        v = parts[0] + '.' + parts.slice(1).join('');
-      }
-      if (input.value !== v) input.value = v;
-    });
-  }
-
-  // 添加一行空白
-  function addRow() {
-    const tr = document.createElement('tr');
-    const idx = tbody.children.length + 1;
-
-    tr.innerHTML = `
-      <td class="idx">${idx}</td>
-      <td class="data-cell">
-        <input type="text" class="input-name" value="">
-      </td>
-      <td class="data-cell">
-        <input type="text" inputmode="decimal" class="input-qty" value="">
-      </td>
-      <td class="data-cell">
-        <input type="text" inputmode="decimal" class="input-price" value="">
-      </td>
-      <td class="amt-cell"></td>
-    `;
-
-    const nameInput = tr.querySelector('.input-name');
-    const qtyInput = tr.querySelector('.input-qty');
-    const priceInput = tr.querySelector('.input-price');
-    const amtCell = tr.querySelector('.amt-cell');
-
-    bindNumericSanitize(qtyInput);
-    bindNumericSanitize(priceInput);
-
-    const updateRowAndTotal = () => {
-      const q = parseSafeNumber(qtyInput.value);
-      const p = parseSafeNumber(priceInput.value);
-      const lineAmt = roundMoney(q * p);
-
-      amtCell.textContent = lineAmt > 0 ? String(lineAmt) : '';
-      calculateTotals();
-
-      if (tr === tbody.lastElementChild) {
-        if (nameInput.value.trim() !== '' || qtyInput.value !== '' || priceInput.value !== '') {
-          addRow();
-        }
-      }
-    };
-
-    [nameInput, qtyInput, priceInput].forEach(inp => {
-      inp.addEventListener('focus', () => {
-        document.querySelectorAll('#tableBody tr').forEach(r => r.classList.remove('active-row'));
-        tr.classList.add('active-row');
-
-        if (tr === tbody.lastElementChild) {
-          addRow();
-        }
-      });
-      inp.addEventListener('input', updateRowAndTotal);
-    });
-
-    tbody.appendChild(tr);
-    return tr;
-  }
-
-  // 初始化全空表格
-  function initEmptyTable(rows = 5) {
-    tbody.innerHTML = '';
-    for (let i = 0; i < rows; i++) {
-      addRow();
-    }
-    calculateTotals();
-  }
-
-  // 计算总金额与总数（总金额 = 各行已四舍五入到分的金额之和）
-  function calculateTotals() {
-    let totalAmount = 0;
-    let totalCount = 0;
-
-    document.querySelectorAll('#tableBody tr').forEach(tr => {
-      const q = parseSafeNumber(tr.querySelector('.input-qty').value);
-      const p = parseSafeNumber(tr.querySelector('.input-price').value);
-      const lineAmt = roundMoney(q * p);
-
-      totalAmount = roundMoney(totalAmount + lineAmt);
-      totalCount = roundQty(totalCount + q);
-    });
-
-    totalAmountEl.textContent = totalAmount > 0 ? String(totalAmount) : '0';
-    totalCountEl.textContent = totalCount > 0 ? String(totalCount) : '0';
-  }
-
-  // 获取当前账单数据
-  function getBillData() {
-    const rows = [];
-    document.querySelectorAll('#tableBody tr').forEach(tr => {
-      const q = parseSafeNumber(tr.querySelector('.input-qty').value);
-      const p = parseSafeNumber(tr.querySelector('.input-price').value);
-      const lineAmt = roundMoney(q * p);
-
-      rows.push({
-        name: tr.querySelector('.input-name').value.trim(),
-        qty: tr.querySelector('.input-qty').value.trim(),
-        price: tr.querySelector('.input-price').value.trim(),
-        amount: lineAmt > 0 ? String(lineAmt) : ''
-      });
-    });
-
-    return {
-      date: billDateEl.textContent.trim() || getTodayDateString(),
-      customer: document.getElementById('billCustomer').textContent.trim(),
-      totalAmount: totalAmountEl.textContent.trim(),
-      totalCount: totalCountEl.textContent.trim(),
-      rows: rows
-    };
-  }
-
-  // 清空按钮（同时更新日期为今天）
-  document.getElementById('btnClear').addEventListener('click', () => {
-    updateTodayDate();
-    initEmptyTable(5);
+    inp.addEventListener('input',upd);
   });
-
-  // iOS 微信调起原生图片预览
-  function openWeixinNativePreview(dataUrl) {
-    if (!isWeixin || !isIOS) return;
-
-    const invokePreview = () => {
-      if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
-        try {
-          window.WeixinJSBridge.invoke('imagePreview', {
-            current: dataUrl,
-            urls: [dataUrl]
-          });
-        } catch (e) {}
-      }
-    };
-
-    if (window.WeixinJSBridge) {
-      setTimeout(invokePreview, 80);
-    } else {
-      document.addEventListener('WeixinJSBridgeReady', invokePreview, false);
-    }
+  tb.appendChild(tr);
+  if(pre.name||pre.qty||pre.price){
+    const q=mode===1?num(qt.value):1,a=r2(q*num(pr.value));
+    ac.textContent=a>0?a:'';
   }
+  return tr;
+}
 
-  // 生成图片并跳转到纯图片页面
-  document.getElementById('btnGenerate').addEventListener('click', () => {
-    const data = getBillData();
-    // 记录生成图片时的当前时间
-    data.openTime = getNowDateTimeString();
+function initEmpty(n=5){
+  tb.innerHTML='';
+  for(let i=0;i<n;i++)addRow();
+  calc();
+}
 
-    const canvas = drawBillCanvas(data);
-
-    const dataUrl = canvas.toDataURL('image/png');
-
-    document.documentElement.classList.add('image-only-html');
-    document.body.className = 'image-only-mode';
-    document.body.innerHTML = '';
-
-    const img = new Image();
-    img.alt = '账单图片';
-    img.src = dataUrl;
-    document.body.appendChild(img);
-
-    document.title = '账单图片';
-    window.scrollTo(0, 0);
-
-    openWeixinNativePreview(dataUrl);
+function calc(){
+  let ta=0,tc=0;
+  document.querySelectorAll('#tb tr').forEach(tr=>{
+    const nm=tr.querySelector('.nm').value.trim(),pr=tr.querySelector('.pr').value;
+    const qt=tr.querySelector('.qt');
+    const q=mode===1?num(qt.value):((nm||pr.trim())?1:0);
+    ta=r2(ta+r2(q*num(pr)));
+    tc=r4(tc+q);
   });
+  $('totA').textContent=ta>0?ta:'0';
+  $('totC').textContent=tc>0?tc:'0';
+}
 
-  // 金额统一两位小数（加 EPSILON 修正 1.005 等）
-  function formatMoney(val) {
-    const num = parseSafeNumber(val);
-    return roundMoney(num).toFixed(2);
+function getData(){
+  const rows=[];
+  document.querySelectorAll('#tb tr').forEach(tr=>{
+    const nm=tr.querySelector('.nm').value.trim(),pr=tr.querySelector('.pr').value.trim();
+    const qt=tr.querySelector('.qt');
+    const q=mode===1?num(qt.value):((nm||pr)?1:0);
+    const a=r2(q*num(pr));
+    rows.push({name:nm,qty:mode===1?qt.value.trim():(q?'1':''),price:pr,amount:a>0?String(a):''});
+  });
+  return{mode,date:$('dt').textContent.trim()||today(),customer:$('cust').textContent.trim(),totalAmount:$('totA').textContent.trim(),totalCount:$('totC').textContent.trim(),rows,openTime:nowStr()};
+}
+
+function switchMode(){
+  const old=[];
+  document.querySelectorAll('#tb tr').forEach(tr=>{
+    const nm=tr.querySelector('.nm').value,qt=tr.querySelector('.qt')?.value||'',pr=tr.querySelector('.pr').value;
+    if(nm.trim()||qt||pr)old.push({name:nm,qty:qt,price:pr});
+  });
+  mode=mode===1?2:1;
+  $('modeBtn').textContent=mode===1?'模式2':'模式1';
+  $('modeBtn').classList.toggle('on',mode===2);
+  renderHead();
+  tb.innerHTML='';
+  if(!old.length){initEmpty(5);return}
+  old.forEach(x=>addRow(x));
+  addRow();
+  calc();
+}
+
+$('clr').onclick=()=>{$('dt').textContent=today();initEmpty(5)};
+$('modeBtn').onclick=switchMode;
+
+function previewWX(url){
+  if(!isWX||!isIOS)return;
+  const go=()=>{try{window.WeixinJSBridge&&WeixinJSBridge.invoke('imagePreview',{current:url,urls:[url]})}catch(e){}};
+  window.WeixinJSBridge?setTimeout(go,80):document.addEventListener('WeixinJSBridgeReady',go,false);
+}
+
+$('gen').onclick=()=>{
+  const d=getData(),url=drawBill(d).toDataURL('image/png');
+  document.documentElement.classList.add('io');
+  document.body.className='io';
+  document.body.innerHTML='';
+  const img=new Image();img.alt='账单图片';img.src=url;document.body.appendChild(img);
+  document.title='账单图片';window.scrollTo(0,0);
+  previewWX(url);
+};
+
+function fit(ctx,s,x,y,w){
+  if(!s)return;s=String(s);
+  if(ctx.measureText(s).width<=w){ctx.fillText(s,x,y);return}
+  while(s.length&&ctx.measureText(s+'…').width>w)s=s.slice(0,-1);
+  ctx.fillText(s+'…',x,y);
+}
+
+function drawBill(d){
+  const dpr=2,W=480,px=24,m2=d.mode===2;
+  const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
+  const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
+  const amtY=128,dateY=158,custY=184,ty=hasC?202:180,hh=34,rh=34,otY=ty+hh+rc*rh+26,H=otY+20;
+  const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#000';x.font='bold 22px -apple-system,sans-serif';x.textAlign='center';x.fillText('账单图片预览',W/2,46);
+  x.textAlign='left';x.font='bold 16px -apple-system,sans-serif';x.fillText('账单明细',px,92);
+  x.font='bold 20px -apple-system,sans-serif';x.fillText('总金额：¥ '+fmtM(d.totalAmount),px,amtY);
+  x.font='14px -apple-system,sans-serif';x.fillText('日期：'+d.date,px,dateY);x.fillText('总数量：'+d.totalCount,W*.56,dateY);
+  if(hasC)x.fillText(d.customer,px,custY);
+  const tw=W-px*2;
+  let cw,hd;
+  if(!m2){cw=[Math.round(tw*.12),Math.round(tw*.36),Math.round(tw*.14),Math.round(tw*.18)];cw.push(tw-cw[0]-cw[1]-cw[2]-cw[3]);hd=['序号','名称','数量','单价','金额']}
+  else{cw=[Math.round(tw*.12),Math.round(tw*.48),Math.round(tw*.2)];cw.push(tw-cw[0]-cw[1]-cw[2]);hd=['序号','名称','价格','金额']}
+  x.strokeStyle='#333';x.lineWidth=1;x.strokeRect(px+.5,ty+.5,tw-1,hh);
+  let vx=px;for(let i=0;i<hd.length-1;i++){vx+=cw[i];x.beginPath();x.moveTo(vx+.5,ty);x.lineTo(vx+.5,ty+hh);x.stroke()}
+  x.fillStyle='#000';x.font='bold 14px -apple-system,sans-serif';let cx=px;
+  hd.forEach((h,i)=>{x.textAlign=i===0?'center':'left';x.fillText(h,i===0?cx+cw[i]/2:cx+8,ty+22);cx+=cw[i]});
+  for(let r=0;r<rc;r++){
+    const y=ty+hh+r*rh,row=valid[r]||{name:'',qty:'',price:'',amount:''};
+    x.strokeRect(px+.5,y+.5,tw-1,rh);
+    let x2=px;for(let i=0;i<hd.length-1;i++){x2+=cw[i];x.beginPath();x.moveTo(x2+.5,y);x.lineTo(x2+.5,y+rh);x.stroke()}
+    x.fillStyle='#000';x.font='14px -apple-system,sans-serif';x.textAlign='center';x.fillText(r+1,px+cw[0]/2,y+22);
+    x.textAlign='left';
+    if(!m2){
+      fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
+      fit(x,row.qty,px+cw[0]+cw[1]+8,y+22,cw[2]-16);
+      fit(x,row.price?fmtM(row.price):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
+      fit(x,row.amount?fmtM(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+8,y+22,cw[4]-16);
+    }else{
+      fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
+      fit(x,row.price?fmtM(row.price):'',px+cw[0]+cw[1]+8,y+22,cw[2]-16);
+      fit(x,row.amount?fmtM(row.amount):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
+    }
   }
+  x.font='14px -apple-system,sans-serif';x.textAlign='left';x.fillStyle='#000';
+  x.fillText('开单时间：'+d.openTime,px,otY);
+  return c;
+}
 
-  function drawFittedText(ctx, text, x, y, maxWidth) {
-    if (!text) return;
-    let str = String(text);
-    if (ctx.measureText(str).width <= maxWidth) {
-      ctx.fillText(str, x, y);
-      return;
-    }
-    while (str.length > 0 && ctx.measureText(str + '…').width > maxWidth) {
-      str = str.slice(0, -1);
-    }
-    ctx.fillText(str + '…', x, y);
-  }
-
-  // 白色账单文档排版绘制（总金额独占加大加粗，日期与总数量并列，底部开单时间）
-  function drawBillCanvas(data) {
-    const dpr = 2;
-    const W = 480;
-    const padX = 24;
-
-    const validRows = data.rows.filter(r => r.name !== '' || r.qty !== '' || r.price !== '');
-    const rowCount = Math.max(validRows.length, 1);
-
-    const titleY = 46;
-    const subTitleY = 92;
-    const infoStartY = 124;
-
-    const rawCustomer = data.customer.replace(/^客户[：:]\s*/, '').trim();
-    const hasCustomer = rawCustomer !== '' && rawCustomer !== '无';
-
-    const amountY = infoStartY + 4;
-    const dateRowY = amountY + 30;
-    const customerY = dateRowY + 26;
-
-    const tableY = hasCustomer ? (customerY + 18) : (dateRowY + 22);
-    const headerH = 34;
-    const rowH = 34;
-    const tableH = headerH + rowCount * rowH;
-
-    // 表格下方留出开单时间的位置
-    const openTimeY = tableY + tableH + 26;
-    const H = openTimeY + 20;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    // 主标题
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 22px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('账单图片预览', W / 2, titleY);
-
-    // 副标题
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 16px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText('账单明细', padX, subTitleY);
-
-    // 总金额独占一行，字体加大加粗
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 20px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, amountY);
-
-    // 日期和总数量并列一行，14px 常规
-    ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillStyle = '#000000';
-    ctx.fillText(`日期：${data.date}`, padX, dateRowY);
-    ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, dateRowY);
-
-    if (hasCustomer) {
-      ctx.fillText(data.customer, padX, customerY);
-    }
-
-    const tableX = padX;
-    const tableW = W - padX * 2;
-
-    const colW = [
-      Math.round(tableW * 0.12),
-      Math.round(tableW * 0.36),
-      Math.round(tableW * 0.14),
-      Math.round(tableW * 0.18),
-      0
-    ];
-    colW[4] = tableW - (colW[0] + colW[1] + colW[2] + colW[3]);
-
-    ctx.strokeStyle = '#333333';
-    ctx.lineWidth = 1;
-
-    ctx.strokeRect(tableX + 0.5, tableY + 0.5, tableW - 1, headerH);
-
-    let vx = tableX;
-    for (let i = 0; i < 4; i++) {
-      vx += colW[i];
-      ctx.beginPath();
-      ctx.moveTo(vx + 0.5, tableY);
-      ctx.lineTo(vx + 0.5, tableY + headerH);
-      ctx.stroke();
-    }
-
-    const headers = ['序号', '名称', '数量', '单价', '金额'];
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 14px -apple-system, "PingFang SC", sans-serif';
-    let cx = tableX;
-    headers.forEach((h, i) => {
-      if (i === 0) {
-        ctx.textAlign = 'center';
-        ctx.fillText(h, cx + colW[i] / 2, tableY + 22);
-      } else {
-        ctx.textAlign = 'left';
-        ctx.fillText(h, cx + 8, tableY + 22);
-      }
-      cx += colW[i];
-    });
-
-    for (let r = 0; r < rowCount; r++) {
-      const y = tableY + headerH + r * rowH;
-      const row = validRows[r] || { name: '', qty: '', price: '', amount: '' };
-
-      ctx.strokeRect(tableX + 0.5, y + 0.5, tableW - 1, rowH);
-
-      let vx2 = tableX;
-      for (let i = 0; i < 4; i++) {
-        vx2 += colW[i];
-        ctx.beginPath();
-        ctx.moveTo(vx2 + 0.5, y);
-        ctx.lineTo(vx2 + 0.5, y + rowH);
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = '#000000';
-      ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
-
-      ctx.textAlign = 'center';
-      ctx.fillText(String(r + 1), tableX + colW[0] / 2, y + 22);
-
-      ctx.textAlign = 'left';
-      drawFittedText(ctx, row.name, tableX + colW[0] + 8, y + 22, colW[1] - 16);
-      drawFittedText(ctx, row.qty, tableX + colW[0] + colW[1] + 8, y + 22, colW[2] - 16);
-
-      const priceStr = row.price !== '' ? formatMoney(row.price) : '';
-      drawFittedText(ctx, priceStr, tableX + colW[0] + colW[1] + colW[2] + 8, y + 22, colW[3] - 16);
-
-      const amtStr = row.amount !== '' ? formatMoney(row.amount) : '';
-      drawFittedText(ctx, amtStr, tableX + colW[0] + colW[1] + colW[2] + colW[3] + 8, y + 22, colW[4] - 16);
-    }
-
-    // 最下方：开单时间
-    ctx.fillStyle = '#000000';
-    ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`开单时间：${data.openTime || getNowDateTimeString()}`, padX, openTimeY);
-
-    return canvas;
-  }
-
-  // 启动：更新当天日期 + 初始化全空表格
-  updateTodayDate();
-  initEmptyTable(5);
+$('dt').textContent=today();
+$('modeBtn').textContent='模式2';
+renderHead();
+initEmpty(5);
 </script>
 </body>
 </html>
