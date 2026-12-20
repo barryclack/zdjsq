@@ -218,13 +218,16 @@
     margin: 0;
   }
 
-  /* 生成图片后：页面只有图片，支持长按保存 */
+  /* 生成图片后：页面只有这一张图片，保证微信可长按保存/转发 */
+  html.image-only-html,
   body.image-only-mode {
     margin: 0;
     padding: 0;
-    background: #000;
+    background: #ffffff;
     display: block;
     min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
     -webkit-touch-callout: default;
   }
   body.image-only-mode img {
@@ -234,10 +237,9 @@
     height: auto;
     margin: 0 auto;
     -webkit-touch-callout: default !important;
-    -webkit-user-select: auto;
-    user-select: auto;
+    -webkit-user-select: none;
+    user-select: none;
     pointer-events: auto;
-    touch-action: manipulation;
   }
 </style>
 </head>
@@ -302,6 +304,11 @@
   const totalAmountEl = document.getElementById('totalAmount');
   const totalCountEl = document.getElementById('totalCount');
 
+  // 判断微信与 iOS
+  const UA = navigator.userAgent || '';
+  const isWeixin = /MicroMessenger/i.test(UA);
+  const isIOS = /iPhone|iPad|iPod/i.test(UA);
+
   // 添加一行空白
   function addRow() {
     const tr = document.createElement('tr');
@@ -333,7 +340,6 @@
       amtCell.textContent = amt ? Number(amt.toFixed(4)) : '';
       calculateTotals();
 
-      // 最后一行有输入内容时自动添加新行
       if (tr === tbody.lastElementChild) {
         if (nameInput.value.trim() !== '' || qtyInput.value !== '' || priceInput.value !== '') {
           addRow();
@@ -357,7 +363,7 @@
     return tr;
   }
 
-  // 初始化全空表格（默认5行空白，不够自动加）
+  // 初始化全空表格
   function initEmptyTable(rows = 5) {
     tbody.innerHTML = '';
     for (let i = 0; i < rows; i++) {
@@ -408,47 +414,60 @@
     initEmptyTable(5);
   });
 
-  // 生成图片并跳转到纯图片页面（支持长按保存）
+  // iOS 微信调起原生图片预览（长按可直接转发给朋友、保存图片）
+  function openWeixinNativePreview(dataUrl) {
+    if (!isWeixin || !isIOS) return;
+
+    const invokePreview = () => {
+      if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+        try {
+          window.WeixinJSBridge.invoke('imagePreview', {
+            current: dataUrl,
+            urls: [dataUrl]
+          });
+        } catch (e) {}
+      }
+    };
+
+    if (window.WeixinJSBridge) {
+      setTimeout(invokePreview, 80);
+    } else {
+      document.addEventListener('WeixinJSBridgeReady', invokePreview, false);
+    }
+  }
+
+  // 生成图片并跳转到纯图片页面
   document.getElementById('btnGenerate').addEventListener('click', () => {
     const data = getBillData();
     const canvas = drawBillCanvas(data);
 
-    const showImage = (srcUrl) => {
-      document.body.className = 'image-only-mode';
-      document.body.innerHTML = '';
+    // 关键修复：直接使用 data:image/png;base64，微信内长按保存/转发才有效
+    const dataUrl = canvas.toDataURL('image/png');
 
-      const img = document.createElement('img');
-      img.src = srcUrl;
-      img.alt = '长按保存账单图片';
-      img.setAttribute('draggable', 'false');
-      document.body.appendChild(img);
+    document.documentElement.classList.add('image-only-html');
+    document.body.className = 'image-only-mode';
+    document.body.innerHTML = '';
 
-      document.title = '账单图片';
-      window.scrollTo(0, 0);
-    };
+    const img = new Image();
+    img.alt = '账单图片';
+    img.src = dataUrl;
+    document.body.appendChild(img);
 
-    if (canvas.toBlob) {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const blobUrl = URL.createObjectURL(blob);
-          showImage(blobUrl);
-        } else {
-          showImage(canvas.toDataURL('image/png'));
-        }
-      }, 'image/png');
-    } else {
-      showImage(canvas.toDataURL('image/png'));
-    }
+    document.title = '账单图片';
+    window.scrollTo(0, 0);
+
+    // iOS 微信自动打开原生预览，支持长按转发/保存
+    openWeixinNativePreview(dataUrl);
   });
 
-  // 金额两位小数格式化
+  // 金额两位小数
   function formatMoney(val) {
     const num = parseFloat(val);
     if (isNaN(num)) return '0.00';
     return num.toFixed(2);
   }
 
-  // 超长文本裁剪绘制
+  // 文本裁剪
   function drawFittedText(ctx, text, x, y, maxWidth) {
     if (!text) return;
     let str = String(text);
@@ -468,7 +487,6 @@
     const W = 480;
     const padX = 24;
 
-    // 过滤掉全空行，仅保留有内容的行
     const validRows = data.rows.filter(r => r.name !== '' || r.qty !== '' || r.price !== '');
     const rowCount = Math.max(validRows.length, 1);
 
@@ -476,7 +494,6 @@
     const subTitleY = 92;
     const infoStartY = 124;
 
-    // 判断是否有客户信息
     const rawCustomer = data.customer.replace(/^客户[：:]\s*/, '').trim();
     const hasCustomer = rawCustomer !== '' && rawCustomer !== '无';
     const infoLines = hasCustomer ? 3 : 2;
@@ -485,8 +502,6 @@
     const headerH = 34;
     const rowH = 34;
     const tableH = headerH + rowCount * rowH;
-
-    // 表格结束直接留白收尾
     const H = tableY + tableH + 28;
 
     const canvas = document.createElement('canvas');
@@ -495,42 +510,31 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // 白底背景
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    // 主标题
     ctx.fillStyle = '#000000';
     ctx.font = 'bold 22px -apple-system, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('账单图片预览', W / 2, titleY);
 
-    // 副标题
     ctx.textAlign = 'left';
     ctx.font = 'bold 16px -apple-system, "PingFang SC", sans-serif';
     ctx.fillText('账单明细', padX, subTitleY);
 
-    // 摘要信息
     ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
     ctx.fillStyle = '#000000';
     ctx.fillText(`总金额：¥ ${formatMoney(data.totalAmount)}`, padX, infoStartY);
-
-    // 总数量（右侧偏中）
     ctx.fillText(`总数量：${data.totalCount}`, W * 0.56, infoStartY);
-
-    // 日期
     ctx.fillText(`日期：${data.date}`, padX, infoStartY + 24);
 
-    // 客户（如有）
     if (hasCustomer) {
       ctx.fillText(data.customer, padX, infoStartY + 48);
     }
 
-    // 绘制表格
     const tableX = padX;
     const tableW = W - padX * 2;
 
-    // 列宽比例：序号 12%、名称 36%、数量 14%、单价 18%、金额 20%
     const colW = [
       Math.round(tableW * 0.12),
       Math.round(tableW * 0.36),
@@ -543,10 +547,8 @@
     ctx.strokeStyle = '#333333';
     ctx.lineWidth = 1;
 
-    // 表头外框
     ctx.strokeRect(tableX + 0.5, tableY + 0.5, tableW - 1, headerH);
 
-    // 表头竖线
     let vx = tableX;
     for (let i = 0; i < 4; i++) {
       vx += colW[i];
@@ -556,7 +558,6 @@
       ctx.stroke();
     }
 
-    // 表头文字
     const headers = ['序号', '名称', '数量', '单价', '金额'];
     ctx.fillStyle = '#000000';
     ctx.font = 'bold 14px -apple-system, "PingFang SC", sans-serif';
@@ -572,15 +573,12 @@
       cx += colW[i];
     });
 
-    // 数据行
     for (let r = 0; r < rowCount; r++) {
       const y = tableY + headerH + r * rowH;
       const row = validRows[r] || { name: '', qty: '', price: '', amount: '' };
 
-      // 行外框
       ctx.strokeRect(tableX + 0.5, y + 0.5, tableW - 1, rowH);
 
-      // 行竖线
       let vx2 = tableX;
       for (let i = 0; i < 4; i++) {
         vx2 += colW[i];
@@ -593,22 +591,16 @@
       ctx.fillStyle = '#000000';
       ctx.font = '14px -apple-system, "PingFang SC", sans-serif';
 
-      // 序号
       ctx.textAlign = 'center';
       ctx.fillText(String(r + 1), tableX + colW[0] / 2, y + 22);
 
-      // 名称
       ctx.textAlign = 'left';
       drawFittedText(ctx, row.name, tableX + colW[0] + 8, y + 22, colW[1] - 16);
-
-      // 数量
       drawFittedText(ctx, row.qty, tableX + colW[0] + colW[1] + 8, y + 22, colW[2] - 16);
 
-      // 单价
       const priceStr = row.price !== '' ? formatMoney(row.price) : '';
       drawFittedText(ctx, priceStr, tableX + colW[0] + colW[1] + colW[2] + 8, y + 22, colW[3] - 16);
 
-      // 金额
       const amtStr = row.amount !== '' ? formatMoney(row.amount) : '';
       drawFittedText(ctx, amtStr, tableX + colW[0] + colW[1] + colW[2] + colW[3] + 8, y + 22, colW[4] - 16);
     }
