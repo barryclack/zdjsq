@@ -270,7 +270,7 @@
   <!-- 客户与日期栏 -->
   <div class="meta-bar">
     <div class="meta-left">
-      <div class="date-row" contenteditable="true" id="billDate">2026-12-20</div>
+      <div class="date-row" contenteditable="true" id="billDate"></div>
       <div class="customer-row" contenteditable="true" id="billCustomer">客户：无</div>
     </div>
   </div>
@@ -303,11 +303,25 @@
   const tbody = document.getElementById('tableBody');
   const totalAmountEl = document.getElementById('totalAmount');
   const totalCountEl = document.getElementById('totalCount');
+  const billDateEl = document.getElementById('billDate');
 
-  // 判断微信与 iOS
   const UA = navigator.userAgent || '';
   const isWeixin = /MicroMessenger/i.test(UA);
   const isIOS = /iPhone|iPad|iPod/i.test(UA);
+
+  // 获取当天日期 YYYY-MM-DD
+  function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  // 更新左上角日期
+  function updateTodayDate() {
+    billDateEl.textContent = getTodayDateString();
+  }
 
   // 添加一行空白
   function addRow() {
@@ -401,7 +415,7 @@
     });
 
     return {
-      date: document.getElementById('billDate').textContent.trim(),
+      date: billDateEl.textContent.trim() || getTodayDateString(),
       customer: document.getElementById('billCustomer').textContent.trim(),
       totalAmount: totalAmountEl.textContent.trim(),
       totalCount: totalCountEl.textContent.trim(),
@@ -409,12 +423,13 @@
     };
   }
 
-  // 清空按钮
+  // 清空按钮（同时更新日期为今天）
   document.getElementById('btnClear').addEventListener('click', () => {
+    updateTodayDate();
     initEmptyTable(5);
   });
 
-  // iOS 微信调起原生图片预览（长按可直接转发给朋友、保存图片）
+  // iOS 微信调起原生图片预览
   function openWeixinNativePreview(dataUrl) {
     if (!isWeixin || !isIOS) return;
 
@@ -441,7 +456,6 @@
     const data = getBillData();
     const canvas = drawBillCanvas(data);
 
-    // 关键修复：直接使用 data:image/png;base64，微信内长按保存/转发才有效
     const dataUrl = canvas.toDataURL('image/png');
 
     document.documentElement.classList.add('image-only-html');
@@ -456,18 +470,15 @@
     document.title = '账单图片';
     window.scrollTo(0, 0);
 
-    // iOS 微信自动打开原生预览，支持长按转发/保存
     openWeixinNativePreview(dataUrl);
   });
 
-  // 金额两位小数
   function formatMoney(val) {
     const num = parseFloat(val);
     if (isNaN(num)) return '0.00';
     return num.toFixed(2);
   }
 
-  // 文本裁剪
   function drawFittedText(ctx, text, x, y, maxWidth) {
     if (!text) return;
     let str = String(text);
@@ -608,7 +619,8 @@
     return canvas;
   }
 
-  // 初始化（全空）
+  // 启动：更新当天日期 + 初始化全空表格
+  updateTodayDate();
   initEmptyTable(5);
 </script>
 </body>
