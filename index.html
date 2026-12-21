@@ -212,14 +212,20 @@ function drawBill(d){
   const dpr=2,W=480,px=24,m2=d.mode===2;
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
-  const amtY=128,dateY=158,custY=184,ty=hasC?202:180,hh=34,rh=34,otY=ty+hh+rc*rh+26,H=otY+20;
+  // 顶部直接显示“账单明细”，总金额下方只保留总数量，不显示日期
+  const amtY=92,qtyY=122,custY=148,ty=hasC?166:144,hh=34,rh=34,otY=ty+hh+rc*rh+26,H=otY+20;
   const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  x.fillStyle='#000';x.font='bold 22px -apple-system,sans-serif';x.textAlign='center';x.fillText('账单图片预览',W/2,46);
-  x.textAlign='left';x.font='bold 16px -apple-system,sans-serif';x.fillText('账单明细',px,92);
-  x.font='bold 20px -apple-system,sans-serif';x.fillText('总金额：¥ '+fmtM(d.totalAmount),px,amtY);
-  x.font='14px -apple-system,sans-serif';x.fillText('日期：'+d.date,px,dateY);x.fillText('总数量：'+d.totalCount,W*.56,dateY);
+  x.fillStyle='#000';
+  x.font='bold 22px -apple-system,sans-serif';
+  x.textAlign='center';
+  x.fillText('账单明细',W/2,46);
+  x.textAlign='left';
+  x.font='bold 20px -apple-system,sans-serif';
+  x.fillText('总金额：¥ '+fmtM(d.totalAmount),px,amtY);
+  x.font='14px -apple-system,sans-serif';
+  x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
   const tw=W-px*2;
   let cw,hd;
