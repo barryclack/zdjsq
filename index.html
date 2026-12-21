@@ -70,6 +70,7 @@ const r4=n=>!isFinite(n)?0:Math.round((n+Number.EPSILON)*10000)/10000;
 const num=v=>{const s=String(v==null?'':v).trim();if(!s)return 0;const n=Number(s);return !isFinite(n)||n<0?0:n};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const fmtM=v=>r2(num(v)).toFixed(2);
+const fmtImg=v=>fmtM(v).replace(/\.00$/,'');
 
 function filter(inp){
   if(!inp)return;
@@ -212,7 +213,6 @@ function drawBill(d){
   const dpr=2,W=480,px=24,m2=d.mode===2;
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
-  // 顶部直接显示“账单明细”，总金额下方只保留总数量，不显示日期
   const amtY=92,qtyY=122,custY=148,ty=hasC?166:144,hh=34,rh=34,otY=ty+hh+rc*rh+26,H=otY+20;
   const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);
@@ -223,7 +223,7 @@ function drawBill(d){
   x.fillText('账单明细',W/2,46);
   x.textAlign='left';
   x.font='bold 20px -apple-system,sans-serif';
-  x.fillText('总金额：¥ '+fmtM(d.totalAmount),px,amtY);
+  x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
   x.font='14px -apple-system,sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
@@ -244,12 +244,12 @@ function drawBill(d){
     if(!m2){
       fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
       fit(x,row.qty,px+cw[0]+cw[1]+8,y+22,cw[2]-16);
-      fit(x,row.price?fmtM(row.price):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
-      fit(x,row.amount?fmtM(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+8,y+22,cw[4]-16);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+8,y+22,cw[4]-16);
     }else{
       fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
-      fit(x,row.price?fmtM(row.price):'',px+cw[0]+cw[1]+8,y+22,cw[2]-16);
-      fit(x,row.amount?fmtM(row.amount):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+8,y+22,cw[2]-16);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
     }
   }
   x.font='14px -apple-system,sans-serif';x.textAlign='left';x.fillStyle='#000';
