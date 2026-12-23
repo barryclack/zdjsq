@@ -16,6 +16,7 @@ body{background:#000;color:#fff;font-family:-apple-system,"PingFang SC",sans-ser
 .btns{display:flex;gap:8px}
 .btn{background:#2c2c2e;color:#fff;border:0;border-radius:10px;height:46px;padding:0 16px;font-size:16px;font-weight:600;white-space:nowrap}
 .btn.p{background:#0066ff}
+.btn:disabled{opacity:.7}
 .sum{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}
 .tbox{background:#1c1c1e;border-radius:8px;padding:6px 10px;display:flex;align-items:baseline;gap:6px;width:100%;justify-content:flex-end}
 .tbox span{font-size:12px;color:#8e8e93}
@@ -35,14 +36,10 @@ tr.on .dc{background:#5ce2d8}
 .ac{background:#1f6da3;color:#fff;text-align:right;padding-right:8px;font-weight:500}
 td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;color:#000;outline:0}
 html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
-body.io #imgPage{padding-bottom:170px;background:#fff;min-height:100vh}
+body.io #imgPage{padding:0;background:#fff;min-height:100vh}
 body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
 #backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #backBtn:active{opacity:.75}
-#qrBox{position:fixed;right:12px;bottom:12px;z-index:999;background:#fff;padding:8px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center;border:1px solid #eee}
-#qrcode{width:132px;height:132px;display:flex;align-items:center;justify-content:center}
-#qrcode img,#qrcode canvas{width:132px!important;height:132px!important;max-width:none!important;margin:0!important;display:block}
-.qrTip{font-size:11px;color:#333;margin-top:4px;line-height:1.2}
 </style>
 </head>
 <body>
@@ -182,36 +179,97 @@ function previewWX(url){
   window.WeixinJSBridge?setTimeout(go,80):document.addEventListener('WeixinJSBridgeReady',go,false);
 }
 
-function loadScript(src,cb,err){
-  const s=document.createElement('script');s.src=src;s.async=true;s.onload=cb;s.onerror=err;document.head.appendChild(s);
+function loadScript(src,ok,err){
+  const s=document.createElement('script');s.src=src;s.async=true;s.onload=ok;s.onerror=err;document.head.appendChild(s);
 }
 
-function renderQR(text){
-  const box=document.getElementById('qrcode');if(!box)return;
-  const make=()=>{
-    try{
-      box.innerHTML='';
-      new QRCode(box,{text:text,width:132,height:132,correctLevel:QRCode.CorrectLevel.L});
-    }catch(e){
-      box.innerHTML=`<img alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(text)}">`;
-    }
-  };
-  if(window.QRCode){make();return;}
+let qrLibPromise=null;
+function ensureQRCodeLib(){
+  if(window.QRCode)return Promise.resolve(true);
+  if(qrLibPromise)return qrLibPromise;
   const cdns=[
     'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
     'https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js',
     'https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
     'https://lib.baomitu.com/qrcodejs/1.0.0/qrcode.min.js'
   ];
-  let i=0;
-  const next=()=>{
-    if(i>=cdns.length){
-      box.innerHTML=`<img alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(text)}">`;
-      return;
-    }
-    loadScript(cdns[i++],()=>{if(window.QRCode)make();else next();},next);
-  };
-  next();
+  qrLibPromise=new Promise(resolve=>{
+    let i=0;
+    const next=()=>{
+      if(i>=cdns.length){resolve(false);return;}
+      loadScript(cdns[i++],()=>{if(window.QRCode)resolve(true);else next();},next);
+    };
+    next();
+  });
+  return qrLibPromise;
+}
+
+function loadQRByImg(text){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{
+      try{
+        const c=document.createElement('canvas');
+        c.width=img.naturalWidth||224;c.height=img.naturalHeight||224;
+        const x=c.getContext('2d');x.drawImage(img,0,0);
+        c.toDataURL();
+        resolve(c);
+      }catch(e){resolve(null)}
+    };
+    img.onerror=()=>resolve(null);
+    img.src='https://api.qrserver.com/v1/create-qr-code/?size=224x224&data='+encodeURIComponent(text);
+  });
+}
+
+async function createQRCanvas(text){
+  const ok=await ensureQRCodeLib();
+  if(!ok)return await loadQRByImg(text);
+
+  return new Promise(resolve=>{
+    const holder=document.createElement('div');
+    holder.style.cssText='position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;';
+    document.body.appendChild(holder);
+    let done=false;
+    const finish=node=>{
+      if(done)return;done=true;
+      holder.remove();
+      resolve(node||null);
+    };
+    try{
+      new QRCode(holder,{
+        text:text,
+        width:224,
+        height:224,
+        colorDark:'#000000',
+        colorLight:'#ffffff',
+        correctLevel:QRCode.CorrectLevel.L
+      });
+    }catch(e){finish(null);return;}
+
+    const grab=()=>{
+      const canvas=holder.querySelector('canvas');
+      if(canvas&&canvas.width>0)return canvas;
+      const img=holder.querySelector('img');
+      if(img&&img.complete&&img.naturalWidth>0){
+        const c=document.createElement('canvas');
+        c.width=img.naturalWidth;c.height=img.naturalHeight;
+        c.getContext('2d').drawImage(img,0,0);
+        return c;
+      }
+      return null;
+    };
+
+    let tries=0;
+    const check=()=>{
+      if(done)return;
+      const node=grab();
+      if(node){finish(node);return;}
+      if(++tries>40){finish(null);return;}
+      setTimeout(check,30);
+    };
+    check();
+  });
 }
 
 function encData(obj){
@@ -228,37 +286,50 @@ function decData(str){
   }catch(e){return null}
 }
 
-$('gen').onclick=()=>{
-  const d=getData();
-  const compact={
-    v:1,m:mode,d:d.date,c:d.customer,
-    r:d.rows.filter(r=>r.name||r.qty||r.price).map(r=>[r.name,mode===1?r.qty:'',r.price])
-  };
-  const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
-  const url=drawBill(d).toDataURL('image/png');
+$('gen').onclick=async()=>{
+  const btn=$('gen');
+  if(btn.dataset.busy)return;
+  btn.dataset.busy='1';
+  const oldText=btn.textContent;
+  btn.textContent='生成中...';
+  btn.disabled=true;
 
-  document.documentElement.classList.add('io');
-  document.body.className='io';
-  $('app').style.display='none';
+  try{
+    const d=getData();
+    const compact={
+      v:1,m:mode,d:d.date,c:d.customer,
+      r:d.rows.filter(r=>r.name||r.qty||r.price).map(r=>[r.name,mode===1?r.qty:'',r.price])
+    };
+    const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
+    const qrCanvas=await createQRCanvas(shareUrl);
+    const url=drawBill(d,qrCanvas).toDataURL('image/png');
 
-  const page=document.createElement('div');
-  page.id='imgPage';
-  page.innerHTML=`<button id="backBtn">← 返回</button><img class="billImg" alt="账单图片" src="${url}"><div id="qrBox"><div id="qrcode"></div><div class="qrTip">扫码打开编辑</div></div>`;
-  document.body.appendChild(page);
+    document.documentElement.classList.add('io');
+    document.body.className='io';
+    $('app').style.display='none';
 
-  $('backBtn').onclick=()=>{
-    document.documentElement.classList.remove('io');
-    document.body.className='';
-    page.remove();
-    $('app').style.display='';
-    document.title='账单计算器';
+    const page=document.createElement('div');
+    page.id='imgPage';
+    page.innerHTML=`<button id="backBtn">← 返回</button><img class="billImg" alt="账单图片" src="${url}">`;
+    document.body.appendChild(page);
+
+    $('backBtn').onclick=()=>{
+      document.documentElement.classList.remove('io');
+      document.body.className='';
+      page.remove();
+      $('app').style.display='';
+      document.title='账单计算器';
+      window.scrollTo(0,0);
+    };
+
+    document.title='账单图片';
     window.scrollTo(0,0);
-  };
-
-  document.title='账单图片';
-  window.scrollTo(0,0);
-  previewWX(url);
-  renderQR(shareUrl);
+    previewWX(url);
+  }finally{
+    btn.textContent=oldText;
+    btn.disabled=false;
+    delete btn.dataset.busy;
+  }
 };
 
 function fit(ctx,s,x,y,w){
@@ -268,37 +339,97 @@ function fit(ctx,s,x,y,w){
   ctx.fillText(s+'…',x,y);
 }
 
-function drawBill(d){
+function drawBill(d,qrCanvas){
   const dpr=2,W=480,px=24,m2=d.mode===2;
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
-  const amtY=92,qtyY=122,custY=148,ty=hasC?166:144,hh=34,rh=34,otY=ty+hh+rc*rh+26,H=otY+20;
-  const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
-  const x=c.getContext('2d');x.scale(dpr,dpr);
+
+  const amtY=92,qtyY=122,custY=148;
+  const ty=hasC?166:144,hh=34,rh=34;
+  const tableBottom=ty+hh+rc*rh;
+
+  const qrSize=112;
+  const qrX=W-px-qrSize;
+  const qrY=tableBottom+20;
+  const qrTipY=qrY+qrSize+15;
+  const openTimeY=qrY+18;
+
+  const H=qrCanvas?(qrTipY+14):(tableBottom+46);
+
+  const c=document.createElement('canvas');
+  c.width=W*dpr;c.height=H*dpr;
+  const x=c.getContext('2d');
+  x.scale(dpr,dpr);
+
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
+
   x.fillStyle='#000';
   x.font='bold 22px -apple-system,sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,46);
+
   x.textAlign='left';
   x.font='bold 20px -apple-system,sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
+
   x.font='14px -apple-system,sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
+
   if(hasC)x.fillText(d.customer,px,custY);
+
   const tw=W-px*2;
   let cw,hd;
-  if(!m2){cw=[Math.round(tw*.12),Math.round(tw*.36),Math.round(tw*.14),Math.round(tw*.18)];cw.push(tw-cw[0]-cw[1]-cw[2]-cw[3]);hd=['序号','名称','数量','单价','金额']}
-  else{cw=[Math.round(tw*.12),Math.round(tw*.48),Math.round(tw*.2)];cw.push(tw-cw[0]-cw[1]-cw[2]);hd=['序号','名称','价格','金额']}
-  x.strokeStyle='#333';x.lineWidth=1;x.strokeRect(px+.5,ty+.5,tw-1,hh);
-  let vx=px;for(let i=0;i<hd.length-1;i++){vx+=cw[i];x.beginPath();x.moveTo(vx+.5,ty);x.lineTo(vx+.5,ty+hh);x.stroke()}
-  x.fillStyle='#000';x.font='bold 14px -apple-system,sans-serif';let cx=px;
-  hd.forEach((h,i)=>{x.textAlign=i===0?'center':'left';x.fillText(h,i===0?cx+cw[i]/2:cx+8,ty+22);cx+=cw[i]});
+  if(!m2){
+    cw=[Math.round(tw*.12),Math.round(tw*.36),Math.round(tw*.14),Math.round(tw*.18)];
+    cw.push(tw-cw[0]-cw[1]-cw[2]-cw[3]);
+    hd=['序号','名称','数量','单价','金额'];
+  }else{
+    cw=[Math.round(tw*.12),Math.round(tw*.48),Math.round(tw*.2)];
+    cw.push(tw-cw[0]-cw[1]-cw[2]);
+    hd=['序号','名称','价格','金额'];
+  }
+
+  x.strokeStyle='#333';x.lineWidth=1;
+  x.strokeRect(px+.5,ty+.5,tw-1,hh);
+
+  let vx=px;
+  for(let i=0;i<hd.length-1;i++){
+    vx+=cw[i];
+    x.beginPath();
+    x.moveTo(vx+.5,ty);
+    x.lineTo(vx+.5,ty+hh);
+    x.stroke();
+  }
+
+  x.fillStyle='#000';
+  x.font='bold 14px -apple-system,sans-serif';
+  let cx=px;
+  hd.forEach((h,i)=>{
+    x.textAlign=i===0?'center':'left';
+    x.fillText(h,i===0?cx+cw[i]/2:cx+8,ty+22);
+    cx+=cw[i];
+  });
+
   for(let r=0;r<rc;r++){
-    const y=ty+hh+r*rh,row=valid[r]||{name:'',qty:'',price:'',amount:''};
+    const y=ty+hh+r*rh;
+    const row=valid[r]||{name:'',qty:'',price:'',amount:''};
+
     x.strokeRect(px+.5,y+.5,tw-1,rh);
-    let x2=px;for(let i=0;i<hd.length-1;i++){x2+=cw[i];x.beginPath();x.moveTo(x2+.5,y);x.lineTo(x2+.5,y+rh);x.stroke()}
-    x.fillStyle='#000';x.font='14px -apple-system,sans-serif';x.textAlign='center';x.fillText(r+1,px+cw[0]/2,y+22);
+
+    let x2=px;
+    for(let i=0;i<hd.length-1;i++){
+      x2+=cw[i];
+      x.beginPath();
+      x.moveTo(x2+.5,y);
+      x.lineTo(x2+.5,y+rh);
+      x.stroke();
+    }
+
+    x.fillStyle='#000';
+    x.font='14px -apple-system,sans-serif';
+    x.textAlign='center';
+    x.fillText(r+1,px+cw[0]/2,y+22);
+
     x.textAlign='left';
     if(!m2){
       fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
@@ -311,8 +442,25 @@ function drawBill(d){
       fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
     }
   }
-  x.font='14px -apple-system,sans-serif';x.textAlign='left';x.fillStyle='#000';
-  x.fillText('开单时间：'+d.openTime,px,otY);
+
+  // 左下：开单时间
+  x.fillStyle='#000';
+  x.font='14px -apple-system,sans-serif';
+  x.textAlign='left';
+  x.fillText('开单时间：'+d.openTime,px,openTimeY);
+
+  // 右下：二维码
+  if(qrCanvas){
+    x.imageSmoothingEnabled=false;
+    x.drawImage(qrCanvas,qrX,qrY,qrSize,qrSize);
+    x.imageSmoothingEnabled=true;
+
+    x.fillStyle='#666';
+    x.font='11px -apple-system,sans-serif';
+    x.textAlign='center';
+    x.fillText('扫码打开编辑',qrX+qrSize/2,qrTipY);
+  }
+
   return c;
 }
 
@@ -327,12 +475,15 @@ initEmpty(5);
   if(!m)return;
   const data=decData(m[1]);
   if(!data||typeof data!=='object')return;
+
   mode=data.m===2?2:1;
   $('modeBtn').textContent=mode===1?'模式2':'模式1';
   $('modeBtn').classList.toggle('on',mode===2);
   renderHead();
+
   if(data.d)$('dt').textContent=data.d;
   if(typeof data.c==='string'&&data.c.trim())$('cust').textContent=data.c;
+
   tb.innerHTML='';
   const rows=Array.isArray(data.r)?data.r:[];
   if(rows.length){
@@ -344,6 +495,7 @@ initEmpty(5);
     for(let i=0;i<5;i++)addRow();
   }
   calc();
+
   try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
 })();
 </script>
