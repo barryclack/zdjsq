@@ -35,9 +35,14 @@ tr.on .dc{background:#5ce2d8}
 .ac{background:#1f6da3;color:#fff;text-align:right;padding-right:8px;font-weight:500}
 td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;color:#000;outline:0}
 html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
-body.io img{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
+body.io #imgPage{padding-bottom:170px;background:#fff;min-height:100vh}
+body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
 #backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #backBtn:active{opacity:.75}
+#qrBox{position:fixed;right:12px;bottom:12px;z-index:999;background:#fff;padding:8px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center;border:1px solid #eee}
+#qrcode{width:132px;height:132px;display:flex;align-items:center;justify-content:center}
+#qrcode img,#qrcode canvas{width:132px!important;height:132px!important;max-width:none!important;margin:0!important;display:block}
+.qrTip{font-size:11px;color:#333;margin-top:4px;line-height:1.2}
 </style>
 </head>
 <body>
@@ -177,15 +182,68 @@ function previewWX(url){
   window.WeixinJSBridge?setTimeout(go,80):document.addEventListener('WeixinJSBridgeReady',go,false);
 }
 
+function loadScript(src,cb,err){
+  const s=document.createElement('script');s.src=src;s.async=true;s.onload=cb;s.onerror=err;document.head.appendChild(s);
+}
+
+function renderQR(text){
+  const box=document.getElementById('qrcode');if(!box)return;
+  const make=()=>{
+    try{
+      box.innerHTML='';
+      new QRCode(box,{text:text,width:132,height:132,correctLevel:QRCode.CorrectLevel.L});
+    }catch(e){
+      box.innerHTML=`<img alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(text)}">`;
+    }
+  };
+  if(window.QRCode){make();return;}
+  const cdns=[
+    'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+    'https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js',
+    'https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+    'https://lib.baomitu.com/qrcodejs/1.0.0/qrcode.min.js'
+  ];
+  let i=0;
+  const next=()=>{
+    if(i>=cdns.length){
+      box.innerHTML=`<img alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(text)}">`;
+      return;
+    }
+    loadScript(cdns[i++],()=>{if(window.QRCode)make();else next();},next);
+  };
+  next();
+}
+
+function encData(obj){
+  const json=JSON.stringify(obj);
+  const b64=btoa(unescape(encodeURIComponent(json)));
+  return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decData(str){
+  try{
+    let b64=str.replace(/-/g,'+').replace(/_/g,'/');
+    while(b64.length%4)b64+='=';
+    const json=decodeURIComponent(escape(atob(b64)));
+    return JSON.parse(json);
+  }catch(e){return null}
+}
+
 $('gen').onclick=()=>{
-  const d=getData(),url=drawBill(d).toDataURL('image/png');
+  const d=getData();
+  const compact={
+    v:1,m:mode,d:d.date,c:d.customer,
+    r:d.rows.filter(r=>r.name||r.qty||r.price).map(r=>[r.name,mode===1?r.qty:'',r.price])
+  };
+  const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
+  const url=drawBill(d).toDataURL('image/png');
+
   document.documentElement.classList.add('io');
   document.body.className='io';
   $('app').style.display='none';
 
   const page=document.createElement('div');
   page.id='imgPage';
-  page.innerHTML=`<button id="backBtn">← 返回</button><img alt="账单图片" src="${url}">`;
+  page.innerHTML=`<button id="backBtn">← 返回</button><img class="billImg" alt="账单图片" src="${url}"><div id="qrBox"><div id="qrcode"></div><div class="qrTip">扫码打开编辑</div></div>`;
   document.body.appendChild(page);
 
   $('backBtn').onclick=()=>{
@@ -200,6 +258,7 @@ $('gen').onclick=()=>{
   document.title='账单图片';
   window.scrollTo(0,0);
   previewWX(url);
+  renderQR(shareUrl);
 };
 
 function fit(ctx,s,x,y,w){
@@ -261,6 +320,32 @@ $('dt').textContent=today();
 $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
+
+// 二维码打开后恢复账单数据到编辑界面
+(function restoreFromHash(){
+  const m=location.hash.match(/^#d=(.+)$/);
+  if(!m)return;
+  const data=decData(m[1]);
+  if(!data||typeof data!=='object')return;
+  mode=data.m===2?2:1;
+  $('modeBtn').textContent=mode===1?'模式2':'模式1';
+  $('modeBtn').classList.toggle('on',mode===2);
+  renderHead();
+  if(data.d)$('dt').textContent=data.d;
+  if(typeof data.c==='string'&&data.c.trim())$('cust').textContent=data.c;
+  tb.innerHTML='';
+  const rows=Array.isArray(data.r)?data.r:[];
+  if(rows.length){
+    rows.forEach(r=>{
+      if(Array.isArray(r))addRow({name:r[0]||'',qty:r[1]||'',price:r[2]||''});
+    });
+    addRow();
+  }else{
+    for(let i=0;i<5;i++)addRow();
+  }
+  calc();
+  try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
+})();
 </script>
 </body>
 </html>
