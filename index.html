@@ -24,7 +24,7 @@ body{background:#000;color:#fff;font-family:-apple-system,"PingFang SC",sans-ser
 .tcnt{font-size:13px;color:#d1d1d6}
 .tcnt b{color:#fff;font-size:14px}
 .meta{background:#1c1c1e;margin:0 6px 4px;border-radius:6px 6px 0 0;padding:8px 10px;font-size:14px}
-#cust{color:#8e8e93;font-size:13px;margin-top:2px}
+#cust{color:#e5e5ea;font-size:13px}
 .tw{margin:0 6px;background:#7ce8df;overflow-x:auto}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th,td{border:1px solid #111;height:36px;font-size:15px;padding:0 4px}
@@ -53,7 +53,6 @@ body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:aut
     </div>
   </div>
   <div class="meta">
-    <div id="dt" contenteditable="true"></div>
     <div id="cust" contenteditable="true">客户：无</div>
   </div>
   <div class="tw">
@@ -73,9 +72,6 @@ const num=v=>{const s=String(v==null?'':v).trim();if(!s)return 0;const n=Number(
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const fmtM=v=>r2(num(v)).toFixed(2);
 const fmtImg=v=>fmtM(v).replace(/\.00$/,'');
-
-const shortDate=s=>{const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[1].slice(2)+m[2]+m[3]):String(s)};
-const expandDate=s=>{s=String(s||'');if(/^\d{6}$/.test(s))return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6);return s};
 
 function filter(inp){
   if(!inp)return;
@@ -153,7 +149,7 @@ function getData(){
     const a=r2(q*num(pr));
     rows.push({name:nm,qty:mode===1?qt.value.trim():(q?'1':''),price:pr,amount:a>0?String(a):''});
   });
-  return{mode,date:$('dt').textContent.trim()||today(),customer:$('cust').textContent.trim(),totalAmount:$('totA').textContent.trim(),totalCount:$('totC').textContent.trim(),rows,openTime:nowStr()};
+  return{mode,customer:$('cust').textContent.trim(),totalAmount:$('totA').textContent.trim(),totalCount:$('totC').textContent.trim(),rows,openTime:nowStr()};
 }
 
 function switchMode(){
@@ -173,7 +169,7 @@ function switchMode(){
   calc();
 }
 
-$('clr').onclick=()=>{$('dt').textContent=today();initEmpty(5)};
+$('clr').onclick=()=>{initEmpty(5)};
 $('modeBtn').onclick=switchMode;
 
 function previewWX(url){
@@ -313,9 +309,9 @@ $('gen').onclick=async()=>{
         r.price===''?0:(Number(r.price)||r.price)
       ]);
 
+    // 二维码只含：模式、客户、商品明细，不含日期
     const compact=[
       mode===1?0:1,
-      shortDate(d.date),
       custCompact,
       rowsCompact
     ];
@@ -370,7 +366,6 @@ function drawBill(d,qrCanvas){
 
   const amtY=92,qtyY=122,custY=148;
 
-  // 二维码放在右上角
   const qrSize=100;
   const qrX=W-px-qrSize;
   const qrY=64;
@@ -391,13 +386,11 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
-  // 标题
   x.fillStyle='#000';
   x.font='bold 22px -apple-system,sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,46);
 
-  // 左侧总金额、总数量、客户
   x.textAlign='left';
   x.font='bold 20px -apple-system,sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
@@ -407,7 +400,6 @@ function drawBill(d,qrCanvas){
 
   if(hasC)x.fillText(d.customer,px,custY);
 
-  // 表格
   const tw=W-px*2;
   let cw,hd;
   if(!m2){
@@ -474,13 +466,11 @@ function drawBill(d,qrCanvas){
     }
   }
 
-  // 左下：开单时间
   x.fillStyle='#000';
   x.font='14px -apple-system,sans-serif';
   x.textAlign='left';
   x.fillText('开单时间：'+d.openTime,px,openTimeY);
 
-  // 右上：二维码
   if(qrCanvas){
     x.imageSmoothingEnabled=false;
     x.drawImage(qrCanvas,qrX,qrY,qrSize,qrSize);
@@ -495,11 +485,11 @@ function drawBill(d,qrCanvas){
   return c;
 }
 
-$('dt').textContent=today();
 $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
+// 恢复二维码数据（兼容新版不带日期、旧版带日期）
 (function restoreFromHash(){
   const m=location.hash.match(/^#d=(.+)$/);
   if(!m)return;
@@ -507,17 +497,21 @@ initEmpty(5);
   if(!data)return;
 
   let rows=[];
-  let date='';
   let cust='';
 
   if(Array.isArray(data)){
     mode=data[0]===1?2:1;
-    date=expandDate(data[1]);
-    cust=typeof data[2]==='string'?data[2]:'';
-    rows=Array.isArray(data[3])?data[3]:[];
+    if(data.length===4){
+      // 旧版：[mode, date, cust, rows]
+      cust=typeof data[2]==='string'?data[2]:'';
+      rows=Array.isArray(data[3])?data[3]:[];
+    }else{
+      // 新版：[mode, cust, rows]
+      cust=typeof data[1]==='string'?data[1]:'';
+      rows=Array.isArray(data[2])?data[2]:[];
+    }
   }else if(typeof data==='object'){
     mode=data.m===2?2:1;
-    date=data.d||'';
     cust=typeof data.c==='string'?data.c:'';
     rows=Array.isArray(data.r)?data.r:[];
   }
@@ -526,7 +520,6 @@ initEmpty(5);
   $('modeBtn').classList.toggle('on',mode===2);
   renderHead();
 
-  if(date)$('dt').textContent=date;
   if(cust.trim())$('cust').textContent=cust;
 
   const toStr=v=>(v===0||v===null||v===undefined)?'':String(v);
