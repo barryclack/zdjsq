@@ -342,9 +342,10 @@ function drawBill(d,qrCanvas){
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
   const amtY=92,qtyY=122,custY=148;
-  const qrSize=100,qrX=W-px-qrSize,qrY=64,qrTipY=qrY+qrSize+14;
+  const qrSize=100,qrX=W-px-qrSize,qrY=64;
   const minTableY=hasC?166:144;
-  const ty=qrCanvas?Math.max(minTableY,qrTipY+10):minTableY;
+  // 二维码下方不再写字，表格只需避开二维码本身
+  const ty=qrCanvas?Math.max(minTableY,qrY+qrSize+10):minTableY;
   const hh=34,rh=34;
   const tableBottom=ty+hh+rc*rh;
   const openTimeY=tableBottom+26;
@@ -438,10 +439,6 @@ function drawBill(d,qrCanvas){
     x.imageSmoothingEnabled=false;
     x.drawImage(qrCanvas,qrX,qrY,qrSize,qrSize);
     x.imageSmoothingEnabled=true;
-    x.fillStyle='#666';
-    x.font='11px -apple-system,sans-serif';
-    x.textAlign='center';
-    x.fillText('扫码打开编辑',qrX+qrSize/2,qrTipY);
   }
 
   return c;
