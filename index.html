@@ -74,6 +74,10 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g
 const fmtM=v=>r2(num(v)).toFixed(2);
 const fmtImg=v=>fmtM(v).replace(/\.00$/,'');
 
+// 日期缩写/还原，节省二维码容量
+const shortDate=s=>{const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[1].slice(2)+m[2]+m[3]):String(s)};
+const expandDate=s=>{s=String(s||'');if(/^\d{6}$/.test(s))return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6);return s};
+
 function filter(inp){
   if(!inp)return;
   inp.addEventListener('keydown',e=>{if(['e','E','+','-'].includes(e.key))e.preventDefault()});
@@ -296,10 +300,28 @@ $('gen').onclick=async()=>{
 
   try{
     const d=getData();
-    const compact={
-      v:1,m:mode,d:d.date,c:d.customer,
-      r:d.rows.filter(r=>r.name||r.qty||r.price).map(r=>[r.name,mode===1?r.qty:'',r.price])
-    };
+
+    // 紧凑编码：数组格式，去掉字段名、日期缩写、空客户省略、数量价格用数字
+    const rawCust=d.customer||'';
+    const cleanCust=rawCust.replace(/\s+/g,'');
+    const isNoneCust=/^(客户[：:])?无?$/.test(cleanCust);
+    const custCompact=isNoneCust?'':rawCust;
+
+    const rowsCompact=d.rows
+      .filter(r=>r.name||r.qty||r.price)
+      .map(r=>[
+        r.name,
+        mode===1?(r.qty===''?0:(Number(r.qty)||r.qty)):0,
+        r.price===''?0:(Number(r.price)||r.price)
+      ]);
+
+    const compact=[
+      mode===1?0:1,
+      shortDate(d.date),
+      custCompact,
+      rowsCompact
+    ];
+
     const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
     const qrCanvas=await createQRCanvas(shareUrl);
     const url=drawBill(d,qrCanvas).toDataURL('image/png');
@@ -325,6 +347,10 @@ $('gen').onclick=async()=>{
     document.title='账单图片';
     window.scrollTo(0,0);
     previewWX(url);
+
+    if(!qrCanvas){
+      setTimeout(()=>alert('当前商品内容较多，二维码未能生成；可减少商品行数或缩短商品名称后再试。'),120);
+    }
   }finally{
     btn.textContent=oldText;
     btn.disabled=false;
@@ -469,26 +495,46 @@ $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
-// 二维码打开后恢复账单数据到编辑界面
+// 二维码打开后恢复账单数据到编辑界面（兼容新旧编码）
 (function restoreFromHash(){
   const m=location.hash.match(/^#d=(.+)$/);
   if(!m)return;
   const data=decData(m[1]);
-  if(!data||typeof data!=='object')return;
+  if(!data)return;
 
-  mode=data.m===2?2:1;
+  let rows=[];
+  let date='';
+  let cust='';
+
+  if(Array.isArray(data)){
+    // 新紧凑格式：[modeFlag, shortDate, cust, rows]
+    mode=data[0]===1?2:1;
+    date=expandDate(data[1]);
+    cust=typeof data[2]==='string'?data[2]:'';
+    rows=Array.isArray(data[3])?data[3]:[];
+  }else if(typeof data==='object'){
+    // 兼容旧格式
+    mode=data.m===2?2:1;
+    date=data.d||'';
+    cust=typeof data.c==='string'?data.c:'';
+    rows=Array.isArray(data.r)?data.r:[];
+  }
+
   $('modeBtn').textContent=mode===1?'模式2':'模式1';
   $('modeBtn').classList.toggle('on',mode===2);
   renderHead();
 
-  if(data.d)$('dt').textContent=data.d;
-  if(typeof data.c==='string'&&data.c.trim())$('cust').textContent=data.c;
+  if(date)$('dt').textContent=date;
+  if(cust.trim())$('cust').textContent=cust;
+
+  const toStr=v=>(v===0||v===null||v===undefined)?'':String(v);
 
   tb.innerHTML='';
-  const rows=Array.isArray(data.r)?data.r:[];
   if(rows.length){
     rows.forEach(r=>{
-      if(Array.isArray(r))addRow({name:r[0]||'',qty:r[1]||'',price:r[2]||''});
+      if(Array.isArray(r)){
+        addRow({name:r[0]||'',qty:toStr(r[1]),price:toStr(r[2])});
+      }
     });
     addRow();
   }else{
