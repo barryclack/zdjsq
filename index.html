@@ -74,7 +74,6 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g
 const fmtM=v=>r2(num(v)).toFixed(2);
 const fmtImg=v=>fmtM(v).replace(/\.00$/,'');
 
-// 日期缩写/还原，节省二维码容量
 const shortDate=s=>{const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[1].slice(2)+m[2]+m[3]):String(s)};
 const expandDate=s=>{s=String(s||'');if(/^\d{6}$/.test(s))return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6);return s};
 
@@ -301,7 +300,6 @@ $('gen').onclick=async()=>{
   try{
     const d=getData();
 
-    // 紧凑编码：数组格式，去掉字段名、日期缩写、空客户省略、数量价格用数字
     const rawCust=d.customer||'';
     const cleanCust=rawCust.replace(/\s+/g,'');
     const isNoneCust=/^(客户[：:])?无?$/.test(cleanCust);
@@ -371,16 +369,20 @@ function drawBill(d,qrCanvas){
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
   const amtY=92,qtyY=122,custY=148;
-  const ty=hasC?166:144,hh=34,rh=34;
+
+  // 二维码放在右上角
+  const qrSize=100;
+  const qrX=W-px-qrSize;
+  const qrY=64;
+  const qrTipY=qrY+qrSize+14;
+
+  const minTableY=hasC?166:144;
+  const ty=qrCanvas?Math.max(minTableY,qrTipY+10):minTableY;
+  const hh=34,rh=34;
   const tableBottom=ty+hh+rc*rh;
 
-  const qrSize=112;
-  const qrX=W-px-qrSize;
-  const qrY=tableBottom+20;
-  const qrTipY=qrY+qrSize+15;
-  const openTimeY=qrY+18;
-
-  const H=qrCanvas?(qrTipY+14):(tableBottom+46);
+  const openTimeY=tableBottom+26;
+  const H=openTimeY+20;
 
   const c=document.createElement('canvas');
   c.width=W*dpr;c.height=H*dpr;
@@ -389,11 +391,13 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
+  // 标题
   x.fillStyle='#000';
   x.font='bold 22px -apple-system,sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,46);
 
+  // 左侧总金额、总数量、客户
   x.textAlign='left';
   x.font='bold 20px -apple-system,sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
@@ -403,6 +407,7 @@ function drawBill(d,qrCanvas){
 
   if(hasC)x.fillText(d.customer,px,custY);
 
+  // 表格
   const tw=W-px*2;
   let cw,hd;
   if(!m2){
@@ -475,7 +480,7 @@ function drawBill(d,qrCanvas){
   x.textAlign='left';
   x.fillText('开单时间：'+d.openTime,px,openTimeY);
 
-  // 右下：二维码
+  // 右上：二维码
   if(qrCanvas){
     x.imageSmoothingEnabled=false;
     x.drawImage(qrCanvas,qrX,qrY,qrSize,qrSize);
@@ -495,7 +500,6 @@ $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
-// 二维码打开后恢复账单数据到编辑界面（兼容新旧编码）
 (function restoreFromHash(){
   const m=location.hash.match(/^#d=(.+)$/);
   if(!m)return;
@@ -507,13 +511,11 @@ initEmpty(5);
   let cust='';
 
   if(Array.isArray(data)){
-    // 新紧凑格式：[modeFlag, shortDate, cust, rows]
     mode=data[0]===1?2:1;
     date=expandDate(data[1]);
     cust=typeof data[2]==='string'?data[2]:'';
     rows=Array.isArray(data[3])?data[3]:[];
   }else if(typeof data==='object'){
-    // 兼容旧格式
     mode=data.m===2?2:1;
     date=data.d||'';
     cust=typeof data.c==='string'?data.c:'';
