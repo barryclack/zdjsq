@@ -38,8 +38,7 @@ td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;c
 html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
 body.io #imgPage{padding:0;background:#fff;min-height:100vh}
 body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
-#backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#backBtn:active{opacity:.75}
+#backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -52,9 +51,7 @@ body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:aut
       <div class="tcnt">总数：<b id="totC">0</b></div>
     </div>
   </div>
-  <div class="meta">
-    <div id="cust" contenteditable="true">客户：无</div>
-  </div>
+  <div class="meta"><div id="cust" contenteditable="true">客户：无</div></div>
   <div class="tw">
     <table><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table>
   </div>
@@ -64,14 +61,13 @@ const $=id=>document.getElementById(id),tb=$('tb'),cg=$('cg'),th=$('th');
 let mode=1;
 const UA=navigator.userAgent||'',isWX=/MicroMessenger/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA);
 const pad=n=>String(n).padStart(2,'0');
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const nowStr=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const nowStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 const r2=n=>!isFinite(n)?0:Math.round((n+Number.EPSILON)*100)/100;
 const r4=n=>!isFinite(n)?0:Math.round((n+Number.EPSILON)*10000)/10000;
 const num=v=>{const s=String(v==null?'':v).trim();if(!s)return 0;const n=Number(s);return !isFinite(n)||n<0?0:n};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-const fmtM=v=>r2(num(v)).toFixed(2);
-const fmtImg=v=>fmtM(v).replace(/\.00$/,'');
+const fmt=v=>r2(num(v)).toFixed(2);
+const fmtImg=v=>fmt(v).replace(/\.00$/,'');
 
 function filter(inp){
   if(!inp)return;
@@ -118,7 +114,6 @@ function addRow(pre={}){
     const q=mode===1?num(qt.value):1,a=r2(q*num(pr.value));
     ac.textContent=a>0?a:'';
   }
-  return tr;
 }
 
 function initEmpty(n=5){
@@ -169,12 +164,12 @@ function switchMode(){
   calc();
 }
 
-$('clr').onclick=()=>{initEmpty(5)};
+$('clr').onclick=()=>initEmpty(5);
 $('modeBtn').onclick=switchMode;
 
 function previewWX(url){
   if(!isWX||!isIOS)return;
-  const go=()=>{try{window.WeixinJSBridge&&WeixinJSBridge.invoke('imagePreview',{current:url,urls:[url]})}catch(e){}};
+  const go=()=>{try{WeixinJSBridge.invoke('imagePreview',{current:url,urls:[url]})}catch(e){}};
   window.WeixinJSBridge?setTimeout(go,80):document.addEventListener('WeixinJSBridgeReady',go,false);
 }
 
@@ -196,7 +191,7 @@ function ensureQRCodeLib(){
     let i=0;
     const next=()=>{
       if(i>=cdns.length){resolve(false);return;}
-      loadScript(cdns[i++],()=>{if(window.QRCode)resolve(true);else next();},next);
+      loadScript(cdns[i++],()=>window.QRCode?resolve(true):next(),next);
     };
     next();
   });
@@ -211,7 +206,7 @@ function loadQRByImg(text){
       try{
         const c=document.createElement('canvas');
         c.width=img.naturalWidth||224;c.height=img.naturalHeight||224;
-        const x=c.getContext('2d');x.drawImage(img,0,0);
+        c.getContext('2d').drawImage(img,0,0);
         c.toDataURL();
         resolve(c);
       }catch(e){resolve(null)}
@@ -223,7 +218,7 @@ function loadQRByImg(text){
 
 async function createQRCanvas(text){
   const ok=await ensureQRCodeLib();
-  if(!ok)return await loadQRByImg(text);
+  if(!ok)return loadQRByImg(text);
 
   return new Promise(resolve=>{
     const holder=document.createElement('div');
@@ -236,25 +231,18 @@ async function createQRCanvas(text){
       resolve(node||null);
     };
     try{
-      new QRCode(holder,{
-        text:text,
-        width:224,
-        height:224,
-        colorDark:'#000000',
-        colorLight:'#ffffff',
-        correctLevel:QRCode.CorrectLevel.L
-      });
+      new QRCode(holder,{text,width:224,height:224,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L});
     }catch(e){finish(null);return;}
 
     const grab=()=>{
-      const canvas=holder.querySelector('canvas');
-      if(canvas&&canvas.width>0)return canvas;
+      const c=holder.querySelector('canvas');
+      if(c&&c.width>0)return c;
       const img=holder.querySelector('img');
       if(img&&img.complete&&img.naturalWidth>0){
-        const c=document.createElement('canvas');
-        c.width=img.naturalWidth;c.height=img.naturalHeight;
-        c.getContext('2d').drawImage(img,0,0);
-        return c;
+        const cv=document.createElement('canvas');
+        cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+        cv.getContext('2d').drawImage(img,0,0);
+        return cv;
       }
       return null;
     };
@@ -263,8 +251,8 @@ async function createQRCanvas(text){
     const check=()=>{
       if(done)return;
       const node=grab();
-      if(node){finish(node);return;}
-      if(++tries>40){finish(null);return;}
+      if(node)return finish(node);
+      if(++tries>40)return finish(null);
       setTimeout(check,30);
     };
     check();
@@ -272,16 +260,14 @@ async function createQRCanvas(text){
 }
 
 function encData(obj){
-  const json=JSON.stringify(obj);
-  const b64=btoa(unescape(encodeURIComponent(json)));
+  const b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
   return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function decData(str){
   try{
     let b64=str.replace(/-/g,'+').replace(/_/g,'/');
     while(b64.length%4)b64+='=';
-    const json=decodeURIComponent(escape(atob(b64)));
-    return JSON.parse(json);
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
   }catch(e){return null}
 }
 
@@ -296,10 +282,9 @@ $('gen').onclick=async()=>{
   try{
     const d=getData();
 
-    const rawCust=d.customer||'';
-    const cleanCust=rawCust.replace(/\s+/g,'');
-    const isNoneCust=/^(客户[：:])?无?$/.test(cleanCust);
-    const custCompact=isNoneCust?'':rawCust;
+    const cleanCust=d.customer.replace(/\s+/g,'');
+    const noCust=/^(客户[：:])?无?$/.test(cleanCust);
+    const custCompact=noCust?'':d.customer;
 
     const rowsCompact=d.rows
       .filter(r=>r.name||r.qty||r.price)
@@ -309,13 +294,7 @@ $('gen').onclick=async()=>{
         r.price===''?0:(Number(r.price)||r.price)
       ]);
 
-    // 二维码只含：模式、客户、商品明细，不含日期
-    const compact=[
-      mode===1?0:1,
-      custCompact,
-      rowsCompact
-    ];
-
+    const compact=[mode===1?0:1,custCompact,rowsCompact];
     const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
     const qrCanvas=await createQRCanvas(shareUrl);
     const url=drawBill(d,qrCanvas).toDataURL('image/png');
@@ -342,9 +321,7 @@ $('gen').onclick=async()=>{
     window.scrollTo(0,0);
     previewWX(url);
 
-    if(!qrCanvas){
-      setTimeout(()=>alert('当前商品内容较多，二维码未能生成；可减少商品行数或缩短商品名称后再试。'),120);
-    }
+    if(!qrCanvas)setTimeout(()=>alert('内容较多，二维码未能生成，请减少商品行数或缩短名称。'),120);
   }finally{
     btn.textContent=oldText;
     btn.disabled=false;
@@ -365,17 +342,11 @@ function drawBill(d,qrCanvas){
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
   const amtY=92,qtyY=122,custY=148;
-
-  const qrSize=100;
-  const qrX=W-px-qrSize;
-  const qrY=64;
-  const qrTipY=qrY+qrSize+14;
-
+  const qrSize=100,qrX=W-px-qrSize,qrY=64,qrTipY=qrY+qrSize+14;
   const minTableY=hasC?166:144;
   const ty=qrCanvas?Math.max(minTableY,qrTipY+10):minTableY;
   const hh=34,rh=34;
   const tableBottom=ty+hh+rc*rh;
-
   const openTimeY=tableBottom+26;
   const H=openTimeY+20;
 
@@ -385,7 +356,6 @@ function drawBill(d,qrCanvas){
   x.scale(dpr,dpr);
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
-
   x.fillStyle='#000';
   x.font='bold 22px -apple-system,sans-serif';
   x.textAlign='center';
@@ -397,7 +367,6 @@ function drawBill(d,qrCanvas){
 
   x.font='14px -apple-system,sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
-
   if(hasC)x.fillText(d.customer,px,custY);
 
   const tw=W-px*2;
@@ -418,10 +387,7 @@ function drawBill(d,qrCanvas){
   let vx=px;
   for(let i=0;i<hd.length-1;i++){
     vx+=cw[i];
-    x.beginPath();
-    x.moveTo(vx+.5,ty);
-    x.lineTo(vx+.5,ty+hh);
-    x.stroke();
+    x.beginPath();x.moveTo(vx+.5,ty);x.lineTo(vx+.5,ty+hh);x.stroke();
   }
 
   x.fillStyle='#000';
@@ -442,10 +408,7 @@ function drawBill(d,qrCanvas){
     let x2=px;
     for(let i=0;i<hd.length-1;i++){
       x2+=cw[i];
-      x.beginPath();
-      x.moveTo(x2+.5,y);
-      x.lineTo(x2+.5,y+rh);
-      x.stroke();
+      x.beginPath();x.moveTo(x2+.5,y);x.lineTo(x2+.5,y+rh);x.stroke();
     }
 
     x.fillStyle='#000';
@@ -475,7 +438,6 @@ function drawBill(d,qrCanvas){
     x.imageSmoothingEnabled=false;
     x.drawImage(qrCanvas,qrX,qrY,qrSize,qrSize);
     x.imageSmoothingEnabled=true;
-
     x.fillStyle='#666';
     x.font='11px -apple-system,sans-serif';
     x.textAlign='center';
@@ -489,32 +451,16 @@ $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
-// 恢复二维码数据（兼容新版不带日期、旧版带日期）
-(function restoreFromHash(){
+// 只恢复新版二维码数据：[mode, cust, rows]
+(function restore(){
   const m=location.hash.match(/^#d=(.+)$/);
   if(!m)return;
   const data=decData(m[1]);
-  if(!data)return;
+  if(!Array.isArray(data))return;
 
-  let rows=[];
-  let cust='';
-
-  if(Array.isArray(data)){
-    mode=data[0]===1?2:1;
-    if(data.length===4){
-      // 旧版：[mode, date, cust, rows]
-      cust=typeof data[2]==='string'?data[2]:'';
-      rows=Array.isArray(data[3])?data[3]:[];
-    }else{
-      // 新版：[mode, cust, rows]
-      cust=typeof data[1]==='string'?data[1]:'';
-      rows=Array.isArray(data[2])?data[2]:[];
-    }
-  }else if(typeof data==='object'){
-    mode=data.m===2?2:1;
-    cust=typeof data.c==='string'?data.c:'';
-    rows=Array.isArray(data.r)?data.r:[];
-  }
+  mode=data[0]===1?2:1;
+  const cust=typeof data[1]==='string'?data[1]:'';
+  const rows=Array.isArray(data[2])?data[2]:[];
 
   $('modeBtn').textContent=mode===1?'模式2':'模式1';
   $('modeBtn').classList.toggle('on',mode===2);
@@ -525,16 +471,10 @@ initEmpty(5);
   const toStr=v=>(v===0||v===null||v===undefined)?'':String(v);
 
   tb.innerHTML='';
-  if(rows.length){
-    rows.forEach(r=>{
-      if(Array.isArray(r)){
-        addRow({name:r[0]||'',qty:toStr(r[1]),price:toStr(r[2])});
-      }
-    });
-    addRow();
-  }else{
-    for(let i=0;i<5;i++)addRow();
-  }
+  rows.forEach(r=>{
+    if(Array.isArray(r))addRow({name:r[0]||'',qty:toStr(r[1]),price:toStr(r[2])});
+  });
+  addRow();
   calc();
 
   try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
