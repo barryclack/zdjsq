@@ -37,7 +37,7 @@ tr.on .dc{background:#5ce2d8}
 td input{width:100%;height:100%;border:0;background:transparent;font-size:15px;color:#000;outline:0}
 html.io,body.io{margin:0;padding:0;background:#fff;display:block;min-height:100vh;width:100%;overflow-x:hidden;-webkit-touch-callout:default}
 body.io #imgPage{padding:0;background:#fff;min-height:100vh}
-body.io #imgPage>img.billImg{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
+body.io #imgPage>img.billImg{display:block;width:100%;max-width:500px;height:auto;margin:0 auto;-webkit-touch-callout:default!important;-webkit-user-select:none;user-select:none;pointer-events:auto}
 #backBtn{position:fixed;top:12px;right:12px;z-index:999;background:rgba(0,0,0,.68);color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer}
 </style>
 </head>
@@ -337,19 +337,23 @@ function fit(ctx,s,x,y,w){
 }
 
 function drawBill(d,qrCanvas){
-  const dpr=2,W=480,px=24,m2=d.mode===2;
+  const dpr=2,W=500,px=24,m2=d.mode===2;
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
-  const amtY=92,qtyY=122,custY=148;
-  const qrSize=100,qrX=W-px-qrSize,qrY=64;
-  const minTableY=hasC?166:144;
-  // 二维码下方不再写字，表格只需避开二维码本身
-  const ty=qrCanvas?Math.max(minTableY,qrY+qrSize+10):minTableY;
-  const hh=34,rh=34;
+  // 放大后的坐标布局
+  const titleY=54;
+  const amtY=102;
+  const qtyY=140;
+  const custY=172;
+
+  const qrSize=100,qrX=W-px-qrSize,qrY=72;
+  const minTableY=hasC?198:176;
+  const ty=qrCanvas?Math.max(minTableY,qrY+qrSize+12):minTableY;
+  const hh=44,rh=44;
   const tableBottom=ty+hh+rc*rh;
-  const openTimeY=tableBottom+26;
-  const H=openTimeY+20;
+  const openTimeY=tableBottom+32;
+  const H=openTimeY+26;
 
   const c=document.createElement('canvas');
   c.width=W*dpr;c.height=H*dpr;
@@ -357,16 +361,20 @@ function drawBill(d,qrCanvas){
   x.scale(dpr,dpr);
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  x.fillStyle='#000';
-  x.font='bold 22px -apple-system,sans-serif';
-  x.textAlign='center';
-  x.fillText('账单明细',W/2,46);
 
+  // 主标题：加粗加大
+  x.fillStyle='#000';
+  x.font='bold 26px -apple-system,"PingFang SC",sans-serif';
+  x.textAlign='center';
+  x.fillText('账单明细',W/2,titleY);
+
+  // 总金额：最大最粗
   x.textAlign='left';
-  x.font='bold 20px -apple-system,sans-serif';
+  x.font='bold 30px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
 
-  x.font='14px -apple-system,sans-serif';
+  // 总数量、客户：加粗加大
+  x.font='bold 17px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
 
@@ -382,7 +390,7 @@ function drawBill(d,qrCanvas){
     hd=['序号','名称','价格','金额'];
   }
 
-  x.strokeStyle='#333';x.lineWidth=1;
+  x.strokeStyle='#333';x.lineWidth=1.5;
   x.strokeRect(px+.5,ty+.5,tw-1,hh);
 
   let vx=px;
@@ -391,12 +399,13 @@ function drawBill(d,qrCanvas){
     x.beginPath();x.moveTo(vx+.5,ty);x.lineTo(vx+.5,ty+hh);x.stroke();
   }
 
+  // 表头：加粗加大
   x.fillStyle='#000';
-  x.font='bold 14px -apple-system,sans-serif';
+  x.font='bold 17px -apple-system,"PingFang SC",sans-serif';
   let cx=px;
   hd.forEach((h,i)=>{
     x.textAlign=i===0?'center':'left';
-    x.fillText(h,i===0?cx+cw[i]/2:cx+8,ty+22);
+    x.fillText(h,i===0?cx+cw[i]/2:cx+10,ty+29);
     cx+=cw[i];
   });
 
@@ -412,26 +421,28 @@ function drawBill(d,qrCanvas){
       x.beginPath();x.moveTo(x2+.5,y);x.lineTo(x2+.5,y+rh);x.stroke();
     }
 
+    // 单元格内容：加粗加大
     x.fillStyle='#000';
-    x.font='14px -apple-system,sans-serif';
+    x.font='bold 16px -apple-system,"PingFang SC",sans-serif';
     x.textAlign='center';
-    x.fillText(r+1,px+cw[0]/2,y+22);
+    x.fillText(r+1,px+cw[0]/2,y+29);
 
     x.textAlign='left';
     if(!m2){
-      fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
-      fit(x,row.qty,px+cw[0]+cw[1]+8,y+22,cw[2]-16);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+8,y+22,cw[4]-16);
+      fit(x,row.name,px+cw[0]+10,y+29,cw[1]-20);
+      fit(x,row.qty,px+cw[0]+cw[1]+10,y+29,cw[2]-20);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+10,y+29,cw[3]-20);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+10,y+29,cw[4]-20);
     }else{
-      fit(x,row.name,px+cw[0]+8,y+22,cw[1]-16);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+8,y+22,cw[2]-16);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+8,y+22,cw[3]-16);
+      fit(x,row.name,px+cw[0]+10,y+29,cw[1]-20);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+10,y+29,cw[2]-20);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+10,y+29,cw[3]-20);
     }
   }
 
+  // 开单时间：加粗加大
   x.fillStyle='#000';
-  x.font='14px -apple-system,sans-serif';
+  x.font='bold 17px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='left';
   x.fillText('开单时间：'+d.openTime,px,openTimeY);
 
