@@ -341,7 +341,6 @@ function drawBill(d,qrCanvas){
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
-  // 布局（字号加大、表格左右留白缩小）
   const titleY=58;
   const amtY=110;
   const qtyY=152;
@@ -362,18 +361,15 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
-  // 主标题
   x.fillStyle='#000';
   x.font='bold 30px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,titleY);
 
-  // 总金额：最大最粗
   x.textAlign='left';
   x.font='bold 36px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
 
-  // 总数量、客户
   x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
@@ -399,7 +395,6 @@ function drawBill(d,qrCanvas){
     x.beginPath();x.moveTo(vx+.5,ty);x.lineTo(vx+.5,ty+hh);x.stroke();
   }
 
-  // 表头
   x.fillStyle='#000';
   x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
   let cx=px;
@@ -421,7 +416,6 @@ function drawBill(d,qrCanvas){
       x.beginPath();x.moveTo(x2+.5,y);x.lineTo(x2+.5,y+rh);x.stroke();
     }
 
-    // 内容
     x.fillStyle='#000';
     x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
     x.textAlign='center';
@@ -440,7 +434,6 @@ function drawBill(d,qrCanvas){
     }
   }
 
-  // 开单时间
   x.fillStyle='#000';
   x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='left';
@@ -459,7 +452,6 @@ $('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
-// 只恢复新版二维码数据：[mode, cust, rows]
 (function restore(){
   const m=location.hash.match(/^#d=(.+)$/);
   if(!m)return;
