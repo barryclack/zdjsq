@@ -341,18 +341,18 @@ function drawBill(d,qrCanvas){
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
-  const titleY=58;
-  const amtY=110;
-  const qtyY=152;
-  const custY=186;
+  const titleY=56;
+  const amtY=102;
+  const qtyY=140;
+  const custY=172;
 
-  const qrSize=108,qrX=W-px-qrSize,qrY=70;
-  const minTableY=hasC?214:190;
+  const qrSize=104,qrX=W-px-qrSize,qrY=68;
+  const minTableY=hasC?198:176;
   const ty=qrCanvas?Math.max(minTableY,qrY+qrSize+12):minTableY;
-  const hh=50,rh=50;
+  const hh=46,rh=46;
   const tableBottom=ty+hh+rc*rh;
-  const openTimeY=tableBottom+36;
-  const H=openTimeY+30;
+  const openTimeY=tableBottom+34;
+  const H=openTimeY+28;
 
   const c=document.createElement('canvas');
   c.width=W*dpr;c.height=H*dpr;
@@ -361,16 +361,19 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
+  // 主标题
   x.fillStyle='#000';
-  x.font='bold 30px -apple-system,"PingFang SC",sans-serif';
+  x.font='bold 28px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,titleY);
 
+  // 总金额：调小为 26px 加粗，保持突出但协调
   x.textAlign='left';
-  x.font='bold 36px -apple-system,"PingFang SC",sans-serif';
+  x.font='bold 26px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
 
-  x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
+  // 总数量、客户
+  x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
 
@@ -396,11 +399,11 @@ function drawBill(d,qrCanvas){
   }
 
   x.fillStyle='#000';
-  x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
+  x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
   let cx=px;
   hd.forEach((h,i)=>{
     x.textAlign=i===0?'center':'left';
-    x.fillText(h,i===0?cx+cw[i]/2:cx+10,ty+33);
+    x.fillText(h,i===0?cx+cw[i]/2:cx+10,ty+30);
     cx+=cw[i];
   });
 
@@ -417,25 +420,25 @@ function drawBill(d,qrCanvas){
     }
 
     x.fillStyle='#000';
-    x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
+    x.font='bold 18px -apple-system,"PingFang SC",sans-serif';
     x.textAlign='center';
-    x.fillText(r+1,px+cw[0]/2,y+33);
+    x.fillText(r+1,px+cw[0]/2,y+30);
 
     x.textAlign='left';
     if(!m2){
-      fit(x,row.name,px+cw[0]+10,y+33,cw[1]-18);
-      fit(x,row.qty,px+cw[0]+cw[1]+10,y+33,cw[2]-18);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+10,y+33,cw[3]-18);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+10,y+33,cw[4]-18);
+      fit(x,row.name,px+cw[0]+10,y+30,cw[1]-18);
+      fit(x,row.qty,px+cw[0]+cw[1]+10,y+30,cw[2]-18);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+10,y+30,cw[3]-18);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+10,y+30,cw[4]-18);
     }else{
-      fit(x,row.name,px+cw[0]+10,y+33,cw[1]-18);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+10,y+33,cw[2]-18);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+10,y+33,cw[3]-18);
+      fit(x,row.name,px+cw[0]+10,y+30,cw[1]-18);
+      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+10,y+30,cw[2]-18);
+      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+10,y+30,cw[3]-18);
     }
   }
 
   x.fillStyle='#000';
-  x.font='bold 20px -apple-system,"PingFang SC",sans-serif';
+  x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='left';
   x.fillText('开单时间：'+d.openTime,px,openTimeY);
 
