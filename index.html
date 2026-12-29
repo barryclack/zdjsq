@@ -361,18 +361,15 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
-  // 主标题
   x.fillStyle='#000';
   x.font='bold 28px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,titleY);
 
-  // 总金额：调小为 26px 加粗，保持突出但协调
   x.textAlign='left';
   x.font='bold 26px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
 
-  // 总数量、客户
   x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
