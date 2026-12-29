@@ -8,10 +8,8 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#fff;font-family:-apple-system,"PingFang SC",sans-serif;display:flex;justify-content:center;min-height:100vh}
 .app{width:100%;max-width:430px;background:#000;padding-bottom:16px}
-.top{position:relative;display:flex;align-items:center;justify-content:center;height:46px}
+.top{display:flex;align-items:center;justify-content:center;height:46px}
 .top h1{font-size:18px;font-weight:600}
-#modeBtn{position:absolute;right:10px;top:8px;background:#2c2c2e;color:#fff;border:1px solid #3a3a3c;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
-#modeBtn.on{background:#0066ff;border-color:#0066ff}
 .act{display:flex;justify-content:space-between;padding:4px 10px 8px;gap:8px}
 .btns{display:flex;gap:8px}
 .btn{background:#2c2c2e;color:#fff;border:0;border-radius:10px;height:46px;padding:0 16px;font-size:16px;font-weight:600;white-space:nowrap}
@@ -43,7 +41,7 @@ body.io #imgPage>img.billImg{display:block;width:100%;max-width:500px;height:aut
 </head>
 <body>
 <div class="app" id="app">
-  <div class="top"><h1>账单计算器</h1><button id="modeBtn">模式2</button></div>
+  <div class="top"><h1>账单计算器</h1></div>
   <div class="act">
     <div class="btns"><button class="btn p" id="gen">生成图片</button><button class="btn" id="clr">清空</button></div>
     <div class="sum">
@@ -58,7 +56,6 @@ body.io #imgPage>img.billImg{display:block;width:100%;max-width:500px;height:aut
 </div>
 <script>
 const $=id=>document.getElementById(id),tb=$('tb'),cg=$('cg'),th=$('th');
-let mode=1;
 const UA=navigator.userAgent||'',isWX=/MicroMessenger/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA);
 const pad=n=>String(n).padStart(2,'0');
 const nowStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
@@ -76,32 +73,23 @@ function filter(inp){
 }
 
 function renderHead(){
-  if(mode===1){
-    cg.innerHTML='<col style="width:28px"><col style="width:34%"><col style="width:18%"><col style="width:18%"><col style="width:20%">';
-    th.innerHTML='<tr><th>⊕</th><th style="text-align:left;padding-left:10px">名称 👆</th><th>数量 <span class="ic">✓</span></th><th>价格 <span class="ic">✓</span></th><th>金额</th></tr>';
-  }else{
-    cg.innerHTML='<col style="width:28px"><col style="width:46%"><col style="width:22%"><col style="width:auto">';
-    th.innerHTML='<tr><th>⊕</th><th style="text-align:left;padding-left:10px">名称 👆</th><th>价格 <span class="ic">✓</span></th><th>金额</th></tr>';
-  }
+  cg.innerHTML='<col style="width:28px"><col style="width:34%"><col style="width:18%"><col style="width:18%"><col style="width:20%">';
+  th.innerHTML='<tr><th>⊕</th><th style="text-align:left;padding-left:10px">名称 👆</th><th>数量 <span class="ic">✓</span></th><th>价格 <span class="ic">✓</span></th><th>金额</th></tr>';
 }
 
 function addRow(pre={}){
   const tr=document.createElement('tr'),idx=tb.children.length+1;
-  if(mode===1){
-    tr.innerHTML=`<td class="idx">${idx}</td><td class="dc"><input class="nm" value="${esc(pre.name||'')}"></td><td class="dc"><input class="qt" inputmode="decimal" value="${esc(pre.qty||'')}"></td><td class="dc"><input class="pr" inputmode="decimal" value="${esc(pre.price||'')}"></td><td class="ac"></td>`;
-  }else{
-    tr.innerHTML=`<td class="idx">${idx}</td><td class="dc"><input class="nm" value="${esc(pre.name||'')}"></td><td class="dc"><input class="pr" inputmode="decimal" value="${esc(pre.price||'')}"></td><td class="ac"></td>`;
-  }
+  tr.innerHTML=`<td class="idx">${idx}</td><td class="dc"><input class="nm" value="${esc(pre.name||'')}"></td><td class="dc"><input class="qt" inputmode="decimal" value="${esc(pre.qty||'')}"></td><td class="dc"><input class="pr" inputmode="decimal" value="${esc(pre.price||'')}"></td><td class="ac"></td>`;
   const nm=tr.querySelector('.nm'),qt=tr.querySelector('.qt'),pr=tr.querySelector('.pr'),ac=tr.querySelector('.ac');
   filter(qt);filter(pr);
   const upd=()=>{
-    const q=mode===1?num(qt.value):((nm.value.trim()||pr.value.trim())?1:0);
+    const q=num(qt.value);
     const a=r2(q*num(pr.value));
     ac.textContent=a>0?a:'';
     calc();
-    if(tr===tb.lastElementChild&&(nm.value.trim()||pr.value||(qt&&qt.value)))addRow();
+    if(tr===tb.lastElementChild&&(nm.value.trim()||pr.value||qt.value))addRow();
   };
-  [nm,qt,pr].filter(Boolean).forEach(inp=>{
+  [nm,qt,pr].forEach(inp=>{
     inp.addEventListener('focus',()=>{
       document.querySelectorAll('#tb tr').forEach(r=>r.classList.remove('on'));
       tr.classList.add('on');
@@ -111,7 +99,7 @@ function addRow(pre={}){
   });
   tb.appendChild(tr);
   if(pre.name||pre.qty||pre.price){
-    const q=mode===1?num(qt.value):1,a=r2(q*num(pr.value));
+    const q=num(qt.value),a=r2(q*num(pr.value));
     ac.textContent=a>0?a:'';
   }
 }
@@ -125,9 +113,8 @@ function initEmpty(n=5){
 function calc(){
   let ta=0,tc=0;
   document.querySelectorAll('#tb tr').forEach(tr=>{
-    const nm=tr.querySelector('.nm').value.trim(),pr=tr.querySelector('.pr').value;
-    const qt=tr.querySelector('.qt');
-    const q=mode===1?num(qt.value):((nm||pr.trim())?1:0);
+    const q=num(tr.querySelector('.qt').value);
+    const pr=tr.querySelector('.pr').value;
     ta=r2(ta+r2(q*num(pr)));
     tc=r4(tc+q);
   });
@@ -138,34 +125,16 @@ function calc(){
 function getData(){
   const rows=[];
   document.querySelectorAll('#tb tr').forEach(tr=>{
-    const nm=tr.querySelector('.nm').value.trim(),pr=tr.querySelector('.pr').value.trim();
-    const qt=tr.querySelector('.qt');
-    const q=mode===1?num(qt.value):((nm||pr)?1:0);
-    const a=r2(q*num(pr));
-    rows.push({name:nm,qty:mode===1?qt.value.trim():(q?'1':''),price:pr,amount:a>0?String(a):''});
+    const nm=tr.querySelector('.nm').value.trim();
+    const qt=tr.querySelector('.qt').value.trim();
+    const pr=tr.querySelector('.pr').value.trim();
+    const a=r2(num(qt)*num(pr));
+    rows.push({name:nm,qty:qt,price:pr,amount:a>0?String(a):''});
   });
-  return{mode,customer:$('cust').textContent.trim(),totalAmount:$('totA').textContent.trim(),totalCount:$('totC').textContent.trim(),rows,openTime:nowStr()};
-}
-
-function switchMode(){
-  const old=[];
-  document.querySelectorAll('#tb tr').forEach(tr=>{
-    const nm=tr.querySelector('.nm').value,qt=tr.querySelector('.qt')?.value||'',pr=tr.querySelector('.pr').value;
-    if(nm.trim()||qt||pr)old.push({name:nm,qty:qt,price:pr});
-  });
-  mode=mode===1?2:1;
-  $('modeBtn').textContent=mode===1?'模式2':'模式1';
-  $('modeBtn').classList.toggle('on',mode===2);
-  renderHead();
-  tb.innerHTML='';
-  if(!old.length){initEmpty(5);return}
-  old.forEach(x=>addRow(x));
-  addRow();
-  calc();
+  return{customer:$('cust').textContent.trim(),totalAmount:$('totA').textContent.trim(),totalCount:$('totC').textContent.trim(),rows,openTime:nowStr()};
 }
 
 $('clr').onclick=()=>initEmpty(5);
-$('modeBtn').onclick=switchMode;
 
 function previewWX(url){
   if(!isWX||!isIOS)return;
@@ -290,11 +259,11 @@ $('gen').onclick=async()=>{
       .filter(r=>r.name||r.qty||r.price)
       .map(r=>[
         r.name,
-        mode===1?(r.qty===''?0:(Number(r.qty)||r.qty)):0,
+        r.qty===''?0:(Number(r.qty)||r.qty),
         r.price===''?0:(Number(r.price)||r.price)
       ]);
 
-    const compact=[mode===1?0:1,custCompact,rowsCompact];
+    const compact=[custCompact,rowsCompact];
     const shareUrl=location.href.split('#')[0]+'#d='+encData(compact);
     const qrCanvas=await createQRCanvas(shareUrl);
     const url=drawBill(d,qrCanvas).toDataURL('image/png');
@@ -337,7 +306,7 @@ function fit(ctx,s,x,y,w){
 }
 
 function drawBill(d,qrCanvas){
-  const dpr=2,W=500,px=12,m2=d.mode===2;
+  const dpr=2,W=500,px=12;
   const valid=d.rows.filter(r=>r.name||r.qty||r.price),rc=Math.max(valid.length,1);
   const cust=d.customer.replace(/^客户[：:]\s*/,'').trim(),hasC=cust&&cust!=='无';
 
@@ -361,33 +330,23 @@ function drawBill(d,qrCanvas){
 
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
 
-  // 主标题
   x.fillStyle='#000';
   x.font='bold 28px -apple-system,"PingFang SC",sans-serif';
   x.textAlign='center';
   x.fillText('账单明细',W/2,titleY);
 
-  // 总金额：调小为 26px 加粗，保持突出但协调
   x.textAlign='left';
   x.font='bold 26px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总金额：¥ '+fmtImg(d.totalAmount),px,amtY);
 
-  // 总数量、客户
   x.font='bold 19px -apple-system,"PingFang SC",sans-serif';
   x.fillText('总数量：'+d.totalCount,px,qtyY);
   if(hasC)x.fillText(d.customer,px,custY);
 
   const tw=W-px*2;
-  let cw,hd;
-  if(!m2){
-    cw=[Math.round(tw*.12),Math.round(tw*.36),Math.round(tw*.14),Math.round(tw*.18)];
-    cw.push(tw-cw[0]-cw[1]-cw[2]-cw[3]);
-    hd=['序号','名称','数量','单价','金额'];
-  }else{
-    cw=[Math.round(tw*.12),Math.round(tw*.48),Math.round(tw*.2)];
-    cw.push(tw-cw[0]-cw[1]-cw[2]);
-    hd=['序号','名称','价格','金额'];
-  }
+  const cw=[Math.round(tw*.12),Math.round(tw*.36),Math.round(tw*.14),Math.round(tw*.18)];
+  cw.push(tw-cw[0]-cw[1]-cw[2]-cw[3]);
+  const hd=['序号','名称','数量','单价','金额'];
 
   x.strokeStyle='#333';x.lineWidth=1.5;
   x.strokeRect(px+.5,ty+.5,tw-1,hh);
@@ -425,16 +384,10 @@ function drawBill(d,qrCanvas){
     x.fillText(r+1,px+cw[0]/2,y+30);
 
     x.textAlign='left';
-    if(!m2){
-      fit(x,row.name,px+cw[0]+10,y+30,cw[1]-18);
-      fit(x,row.qty,px+cw[0]+cw[1]+10,y+30,cw[2]-18);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+10,y+30,cw[3]-18);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+10,y+30,cw[4]-18);
-    }else{
-      fit(x,row.name,px+cw[0]+10,y+30,cw[1]-18);
-      fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+10,y+30,cw[2]-18);
-      fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+10,y+30,cw[3]-18);
-    }
+    fit(x,row.name,px+cw[0]+10,y+30,cw[1]-18);
+    fit(x,row.qty,px+cw[0]+cw[1]+10,y+30,cw[2]-18);
+    fit(x,row.price?fmtImg(row.price):'',px+cw[0]+cw[1]+cw[2]+10,y+30,cw[3]-18);
+    fit(x,row.amount?fmtImg(row.amount):'',px+cw[0]+cw[1]+cw[2]+cw[3]+10,y+30,cw[4]-18);
   }
 
   x.fillStyle='#000';
@@ -451,7 +404,6 @@ function drawBill(d,qrCanvas){
   return c;
 }
 
-$('modeBtn').textContent='模式2';
 renderHead();
 initEmpty(5);
 
@@ -461,13 +413,8 @@ initEmpty(5);
   const data=decData(m[1]);
   if(!Array.isArray(data))return;
 
-  mode=data[0]===1?2:1;
-  const cust=typeof data[1]==='string'?data[1]:'';
-  const rows=Array.isArray(data[2])?data[2]:[];
-
-  $('modeBtn').textContent=mode===1?'模式2':'模式1';
-  $('modeBtn').classList.toggle('on',mode===2);
-  renderHead();
+  const cust=typeof data[0]==='string'?data[0]:'';
+  const rows=Array.isArray(data[1])?data[1]:[];
 
   if(cust.trim())$('cust').textContent=cust;
 
